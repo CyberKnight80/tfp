@@ -7,6 +7,7 @@ Encryption happens here, on the client: the server side only ever sees blobs.
 from __future__ import annotations
 
 import secrets
+from dataclasses import dataclass
 
 from dotmage_lite import crypto, dotenv
 from dotmage_lite.api import Api
@@ -19,12 +20,13 @@ class LockedError(Exception):
     pass
 
 
+@dataclass(frozen=True)
 class Session:
-    """Holds the decrypted account key while a client is unlocked."""
+    """The decrypted account key of an unlocked client. Immutable: a new key
+    (e.g. after rotation) means a new Session value, not a mutated one."""
 
-    def __init__(self) -> None:
-        self._account_key: bytes | None = None
-        self._key_gen: int | None = None
+    _account_key: bytes | None = None
+    _key_gen: int | None = None
 
     @property
     def account_key(self) -> bytes:
@@ -37,10 +39,6 @@ class Session:
         if self._key_gen is None:
             raise LockedError("session is locked — no account key on this device")
         return self._key_gen
-
-    def set_key(self, account_key: bytes, key_gen: int) -> None:
-        self._account_key = account_key
-        self._key_gen = key_gen
 
     def encrypt(self, data: dict[str, str]) -> tuple[str, str]:
         return crypto.encrypt_blob(self.account_key, data)
@@ -65,14 +63,14 @@ class DotMage:
         creds = self.api.register_with_bootstrap(bootstrap_secret, self.name)
         self.device_token = creds["device_token"]
         self.device_id = creds["device_id"]
-        self._session.set_key(account_key, key_gen)
+        self.unlock(account_key, key_gen)
         return creds
 
     def enroll(self, enrollment_token: str, account_key: bytes, key_gen: int) -> dict:
         creds = self.api.register_device(enrollment_token, self.name)
         self.device_token = creds["device_token"]
         self.device_id = creds["device_id"]
-        self._session.set_key(account_key, key_gen)
+        self.unlock(account_key, key_gen)
         return creds
 
     def join(self, invitation_id: str, redeem_secret: str) -> dict:
@@ -82,8 +80,11 @@ class DotMage:
         creds = self.api.complete_invitation(invitation_id, redeem_secret, self.name)
         self.device_token = creds["device_token"]
         self.device_id = creds["device_id"]
-        self._session.set_key(account_key, sealed["key_gen"])
+        self.unlock(account_key, sealed["key_gen"])
         return creds
+
+    def unlock(self, account_key: bytes, key_gen: int) -> None:
+        self._session = Session(account_key, key_gen)
 
     def use_token(self, device_token: str) -> None:
         """Attach a bare device token (e.g. a CI token) without an account key."""
@@ -244,7 +245,7 @@ class DotMage:
             status = self.api.rotate_status(self.device_token)
 
         result = self.api.rotate_complete(self.device_token)
-        self._session.set_key(new_key, new_gen)
+        self.unlock(new_key, new_gen)
         result["rewritten"] = rewritten
         return result
 

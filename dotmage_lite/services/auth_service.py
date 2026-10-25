@@ -5,11 +5,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from dotmage_lite.audit import AuditAction
+from dataclasses import replace
+
 from dotmage_lite.calculations import (
     actor_of,
     check_enrollment_token,
     credentials_to_dict,
     owner_of,
+    revoked,
 )
 from dotmage_lite.constructors import audit_event, new_device
 from dotmage_lite.exceptions import (
@@ -52,7 +55,7 @@ class AuthService:
         account_id = enroll_device.account_id
 
         # Revoke the enrollment token (single-use)
-        enroll_device.revoked_at = now
+        self.device_repo.save(revoked(enroll_device, now))
 
         # Create the new device
         new_raw_token, new_token_hash = self.tokens.device()
@@ -92,7 +95,7 @@ class AuthService:
             expires_at=now + self.token_ttl, user_id=owner.id if owner else None, now=now,
         )
         self.device_repo.create(device)
-        account.bootstrap_used = True
+        self.account_repo.save(replace(account, bootstrap_used=True))
 
         self.audit_repo.add(audit_event(AuditAction.DEVICE_REGISTERED, actor_of(device), now=now))
 

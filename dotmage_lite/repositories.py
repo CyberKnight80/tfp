@@ -1,7 +1,9 @@
 """Repositories (ported from src/core/db/repository/*.py).
 
 Same public methods as the SQLAlchemy originals, but the queries walk the
-in-memory tables of `InMemoryDB` instead of issuing SQL.
+in-memory tables of `InMemoryDB` instead of issuing SQL. Entities are
+immutable, so `save()` is the only way to change one: it swaps the current
+value for a new one. The repositories are the single place where state changes.
 """
 
 from __future__ import annotations
@@ -23,6 +25,11 @@ class AccountRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
 
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.accounts[entity.id] = entity
+        return entity
+
     def get_account(self) -> Account | None:
         # Single-tenant server: there is at most one account.
         return next(iter(self.db.accounts.values()), None)
@@ -35,6 +42,11 @@ class AccountRepository:
 class AppRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
+
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.apps[entity.id] = entity
+        return entity
 
     def get_by_account_and_name(self, account_id: str, name: str) -> App | None:
         for app in self.db.apps.values():
@@ -61,6 +73,11 @@ class EnvironmentRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
 
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.environments[entity.id] = entity
+        return entity
+
     def get_by_app_and_name(self, app_id: str, name: str) -> Environment | None:
         for env in self.db.environments.values():
             if env.app_id == app_id and env.name == name:
@@ -84,6 +101,11 @@ class EnvironmentRepository:
 class RevisionRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
+
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.revisions[entity.id] = entity
+        return entity
 
     def create(self, rev: Revision) -> Revision:
         self.db.revisions[rev.id] = rev
@@ -116,6 +138,11 @@ class DeviceRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
 
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.devices[entity.id] = entity
+        return entity
+
     def get_by_id(self, device_id: str) -> Device | None:
         return self.db.devices.get(device_id)
 
@@ -144,6 +171,11 @@ class UserRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
 
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.users[entity.id] = entity
+        return entity
+
     def get_by_id(self, user_id: str) -> User | None:
         return self.db.users.get(user_id)
 
@@ -165,6 +197,11 @@ class UserRepository:
 class InvitationRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
+
+    def save(self, entity):
+        """Copy-on-write: replace the current value of this entity."""
+        self.db.invitations[entity.id] = entity
+        return entity
 
     def get_by_id(self, invitation_id: str) -> Invitation | None:
         return self.db.invitations.get(invitation_id)

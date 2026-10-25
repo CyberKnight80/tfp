@@ -252,7 +252,7 @@ class Console(cmd.Cmd):
             ci = DotMage(self.api, f"ci:{args[1]}/{args[2]}")
             ci.use_token(creds["device_token"])
             ci.device_id = creds["device_id"]
-            ci._session.set_key(client.account_key, client.key_gen)
+            ci.unlock(client.account_key, client.key_gen)
             self.profiles[ci.name] = ci
             self.say(f"CI profile '{ci.name}' created (use it with `use {ci.name}`)")
         elif args[0] == "revoke":

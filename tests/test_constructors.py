@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from dotmage_lite import constructors as make
@@ -36,8 +37,8 @@ class RevisionConstructorsTest(unittest.TestCase):
         source = make.pushed_revision(
             self.env, ALICE, blob="old", content_hash="h1", parent_rev=0, key_gen=2, now=NOW,
         )
-        self.env.latest_rev = 5
-        rev = make.rollback_revision(self.env, source, ALICE, now=NOW)
+        env = replace(self.env, latest_rev=5)
+        rev = make.rollback_revision(env, source, ALICE, now=NOW)
         self.assertEqual((rev.rev_number, rev.parent_rev, rev.rollback_of), (6, 5, 1))
         self.assertEqual((rev.blob, rev.content_hash, rev.key_gen), ("old", "h1", 2))
 
@@ -59,8 +60,7 @@ class DeviceConstructorsTest(unittest.TestCase):
 
 class TeamAndAuditConstructorsTest(unittest.TestCase):
     def test_invitation_stamps_key_gen_and_expiry(self):
-        account = make.new_account("hash", now=NOW)
-        account.current_key_gen = 3
+        account = replace(make.new_account("hash", now=NOW), current_key_gen=3)
         owner = make.new_user(account.id, "alice", "owner", now=NOW)
         inv = make.new_invitation(account, owner, name="bob", role="viewer", redeem_hash="r",
                                   sealed_ak="s", ttl=timedelta(days=7), now=NOW)

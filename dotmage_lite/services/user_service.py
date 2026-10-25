@@ -14,8 +14,12 @@ from dotmage_lite.calculations import (
     iso,
     owner_of,
     parse_ttl,
-    redeeming_expiry,
+    redeeming,
+    removed,
+    revoked,
+    used,
     user_to_dict,
+    with_role,
 )
 from dotmage_lite.constructors import audit_event, new_device, new_invitation, new_user
 from dotmage_lite.exceptions import (
@@ -113,8 +117,7 @@ class UserService:
             self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
         )
 
-        invitation.status = "redeeming"
-        invitation.expires_at = redeeming_expiry(invitation.expires_at, now)
+        invitation = self.invitation_repo.save(redeeming(invitation, now))
         return {
             "sealed_ak": invitation.sealed_ak,
             "key_gen": invitation.key_gen,
@@ -147,8 +150,7 @@ class UserService:
         )
         self.device_repo.create(device)
 
-        invitation.status = "used"
-        invitation.sealed_ak = None
+        self.invitation_repo.save(used(invitation))
 
         self.audit_repo.add(audit_event(
             AuditAction.USER_JOINED, Actor(account.id, device.id, user.id), now=now,
@@ -170,13 +172,13 @@ class UserService:
             raise UserNotFoundError()
         check_not_last_owner(target, self.user_repo.list_by_account(account.id), role)
 
-        target.role = role
+        updated = self.user_repo.save(with_role(target, role))
 
         self.audit_repo.add(audit_event(
             AuditAction.USER_ROLE_CHANGED, actor, now=now,
-            meta={"name": target.name, "role": role},
+            meta={"name": updated.name, "role": role},
         ))
-        return {"id": target.id, "name": target.name, "role": target.role}
+        return {"id": updated.id, "name": updated.name, "role": updated.role}
 
     def remove_user(self, actor: Actor, user_id: str, *, now: datetime) -> dict:
         """Offboarding (spec K.5 / Phase 5): revoke devices.
@@ -187,21 +189,19 @@ class UserService:
             raise UserNotFoundError()
         check_not_last_owner(target, self.user_repo.list_by_account(account.id))
 
-        target.status = "removed"
-        target.removed_at = now
+        self.user_repo.save(removed(target, now))
 
         to_revoke = devices_to_revoke(self.device_repo.list_by_account(account.id), target.id)
         for dev in to_revoke:
-            dev.revoked_at = now
-        revoked = len(to_revoke)
+            self.device_repo.save(revoked(dev, now))
 
         self.audit_repo.add(audit_event(
             AuditAction.USER_REMOVED, actor, now=now,
-            meta={"name": target.name, "devices_revoked": revoked},
+            meta={"name": target.name, "devices_revoked": len(to_revoke)},
         ))
         return {
             "id": target.id,
             "name": target.name,
-            "devices_revoked": revoked,
+            "devices_revoked": len(to_revoke),
             "rotation_required": True,
         }

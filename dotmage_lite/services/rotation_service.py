@@ -10,6 +10,10 @@ from dotmage_lite.calculations import (
     check_rotation_blob,
     check_rotation_complete,
     owner_of,
+    reencrypted,
+    rotation_completed,
+    rotation_started,
+    with_key_gen,
 )
 from dotmage_lite.constructors import audit_event
 from dotmage_lite.exceptions import (
@@ -65,7 +69,7 @@ class RotationService:
                 "stale_count": self._stale_count(account.id, new_key_gen),
             }
 
-        account.rotation_new_gen = new_key_gen
+        self.account_repo.save(rotation_started(account, new_key_gen))
         stale = self._stale_count(account.id, new_key_gen)
 
         self.audit_repo.add(audit_event(
@@ -112,8 +116,7 @@ class RotationService:
         if revision is None:
             raise RevisionNotFoundError(rev)
 
-        revision.blob = blob
-        revision.key_gen = key_gen
+        self.revision_repo.save(reencrypted(revision, blob, key_gen))
 
         self.audit_repo.add(audit_event(
             AuditAction.ROTATE_BLOB, actor, now=now,
@@ -129,16 +132,14 @@ class RotationService:
         )
 
         # Cut over: the new generation becomes the account's live one.
-        account.current_key_gen = new_gen
+        self.account_repo.save(rotation_completed(account, new_gen))
 
         # The rotator's user row cuts over with the account (spec K.0/L.1).
         user = self.user_repo.get_by_id(actor.user_id) if actor.user_id else None
         if user is None:
             user = owner_of(self.user_repo.list_by_account(account.id))
         if user is not None:
-            user.key_gen = new_gen
-
-        account.rotation_new_gen = None
+            self.user_repo.save(with_key_gen(user, new_gen))
 
         self.audit_repo.add(audit_event(
             AuditAction.ROTATE_COMPLETE, actor, now=now, meta={"new_gen": new_gen},

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from dotmage_lite.calculations import check_device_usable, owner_of
+from dotmage_lite.calculations import check_device_usable, owner_of, seen
 from dotmage_lite.exceptions import (
     InvalidTokenError,
     NotAnOwnerError,
@@ -33,8 +33,7 @@ def require_device_token(
         raise InvalidTokenError()
     check_device_usable(device, now)
 
-    device.last_seen_at = now
-    return device
+    return device_repo.save(seen(device, now))
 
 
 # --- Roles (spec B.9, Phase 4) -------------------------------------------

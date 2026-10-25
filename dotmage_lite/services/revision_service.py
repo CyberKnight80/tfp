@@ -10,6 +10,8 @@ from dotmage_lite.calculations import (
     resolve_rev_number,
     revision_meta_to_dict,
     revision_to_dict,
+    touched,
+    with_latest_rev,
     writable_key_gen,
 )
 from dotmage_lite.constructors import audit_event, pushed_revision, rollback_revision
@@ -78,10 +80,8 @@ class RevisionService:
             key_gen=current_gen, now=now,
         )
         self.revision_repo.create(rev)
-
-        environment.latest_rev = rev.rev_number
-        environment.updated_at = now
-        app.updated_at = now
+        self.env_repo.save(with_latest_rev(environment, rev.rev_number, now))
+        self.app_repo.save(touched(app, now))
 
         self.audit_repo.add(audit_event(
             AuditAction.PUSH, actor, now=now,
@@ -128,10 +128,8 @@ class RevisionService:
 
         rev = rollback_revision(environment, source, actor, now=now)
         self.revision_repo.create(rev)
-
-        environment.latest_rev = rev.rev_number
-        environment.updated_at = now
-        app.updated_at = now
+        self.env_repo.save(with_latest_rev(environment, rev.rev_number, now))
+        self.app_repo.save(touched(app, now))
 
         self.audit_repo.add(audit_event(
             AuditAction.ROLLBACK, actor, now=now,

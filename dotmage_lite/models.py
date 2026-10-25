@@ -1,9 +1,10 @@
 """Domain entities for dotMage (ported from the SQLAlchemy models of dotMage/server).
 
-Every row of the original SQLite schema becomes one plain Python object that
-lives in memory. One real-world entity == exactly one object in the system:
-repositories hand out the very same instance on every lookup, so a change made
-through one reference is visible through all of them (the ORM identity map).
+Every row of the original SQLite schema becomes one immutable value
+(`frozen=True`). A real-world entity is identified by its `id`; the repository
+keeps exactly one *current* value per id. Changing an entity means building a
+new value with `dataclasses.replace` and saving it (copy-on-write): any value
+already handed out stays a consistent snapshot and can be shared freely.
 
 Timestamps have no default: the time is always passed in explicitly (see
 constructors.py), there is no hidden `datetime.now()` here.
@@ -29,7 +30,7 @@ class Actor:
     user_id: str | None
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class Account:
     """The vault itself: one per server instance."""
 
@@ -42,7 +43,7 @@ class Account:
     rotation_new_gen: int | None = None
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class App:
     account_id: str
     name: str
@@ -51,7 +52,7 @@ class App:
     id: str = field(default_factory=_new_uuid)
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class Environment:
     app_id: str
     name: str
@@ -62,7 +63,7 @@ class Environment:
     protected: bool = False
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class Revision:
     """One encrypted snapshot of an environment's .env file."""
 
@@ -79,7 +80,7 @@ class Revision:
     id: str = field(default_factory=_new_uuid)
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class Device:
     account_id: str
     name: str
@@ -96,7 +97,7 @@ class Device:
     user_id: str | None = None
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class AuditLog:
     account_id: str
     action: str
@@ -111,7 +112,7 @@ class AuditLog:
     id: str = field(default_factory=_new_uuid)
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class User:
     """Team member (spec E.9). A fresh account = one owner user."""
 
@@ -125,7 +126,7 @@ class User:
     removed_at: datetime | None = None
 
 
-@dataclass(eq=False)
+@dataclass(frozen=True)
 class Invitation:
     """Pending team invitation with the sealed AK (spec K.1/E.9)."""
 

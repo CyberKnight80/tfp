@@ -10,6 +10,7 @@ from dotmage_lite.calculations import (
     device_to_dict,
     iso,
     parse_ttl_seconds,
+    revoked,
 )
 from dotmage_lite.constructors import audit_event, ci_device, enrollment_device
 from dotmage_lite.exceptions import DeviceNotFoundError
@@ -38,7 +39,7 @@ class DeviceService:
         if target is None:
             raise DeviceNotFoundError()
 
-        target.revoked_at = now
+        self.device_repo.save(revoked(target, now))
 
         self.audit_repo.add(audit_event(
             AuditAction.DEVICE_REVOKED, actor, now=now,
