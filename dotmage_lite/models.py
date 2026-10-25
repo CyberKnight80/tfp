@@ -21,6 +21,15 @@ def _new_uuid() -> str:
     return str(uuid.uuid4())
 
 
+@dataclass(frozen=True)
+class Actor:
+    """Who performs a request — all a service needs to know about the caller."""
+
+    account_id: str
+    device_id: str | None
+    user_id: str | None
+
+
 @dataclass(eq=False)
 class Account:
     """The vault itself: one per server instance."""

@@ -201,9 +201,12 @@ class DotMage:
     def list_users(self) -> dict:
         return self.api.list_users(self.device_token)
 
-    def invite(self, name: str, role: str = "editor", ttl: str = "7d") -> dict:
-        """Seal the AK with a fresh redeem secret; hand the secret to the invitee out of band."""
-        redeem_secret = secrets.token_urlsafe(12)
+    def invite(
+        self, name: str, role: str = "editor", ttl: str = "7d", *,
+        redeem_secret: str | None = None,
+    ) -> dict:
+        """Seal the AK with a redeem secret; hand the secret to the invitee out of band."""
+        redeem_secret = redeem_secret or secrets.token_urlsafe(12)
         result = self.api.invite(
             self.device_token,
             name=name, role=role, ttl=ttl,
@@ -221,10 +224,10 @@ class DotMage:
 
     # -- rotation ---------------------------------------------------------- #
 
-    def rotate(self) -> dict:
+    def rotate(self, new_key: bytes | None = None) -> dict:
         """Full AK rotation: new key, re-encrypt every stale blob, cut over."""
         new_gen = self._session.key_gen + 1
-        new_key = crypto.generate_account_key()
+        new_key = new_key or crypto.generate_account_key()
         self.api.rotate_begin(self.device_token, new_gen)
 
         status = self.api.rotate_status(self.device_token)

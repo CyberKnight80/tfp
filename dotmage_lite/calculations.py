@@ -30,6 +30,7 @@ from dotmage_lite.exceptions import (
 )
 from dotmage_lite.models import (
     Account,
+    Actor,
     App,
     AuditLog,
     Device,
@@ -137,6 +138,10 @@ def check_device_scope(device: Device, app_name: str, env_name: str | None = Non
         raise DeviceScopeError()
     if device.allowed_env is not None and env_name is not None and device.allowed_env != env_name:
         raise DeviceScopeError()
+
+
+def actor_of(device: Device) -> Actor:
+    return Actor(account_id=device.account_id, device_id=device.id, user_id=device.user_id)
 
 
 def owner_of(users: Iterable[User]) -> User | None:

@@ -1,13 +1,13 @@
 """Request guards (ported from src/api/dependencies/auth.py).
 
 In the original these were FastAPI dependencies resolved from the
-`Authorization: Bearer ...` header; here the CLI calls them directly with the
-raw token of the currently selected device.
+`Authorization: Bearer ...` header; here `Api` calls them directly with the
+raw token of the current device and the request time.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from dotmage_lite.calculations import check_device_usable, owner_of
 from dotmage_lite.exceptions import (
@@ -21,14 +21,14 @@ from dotmage_lite.repositories import DeviceRepository, UserRepository
 from dotmage_lite.tokens import sha256_hash
 
 
-def require_device_token(raw_token: str | None, device_repo: DeviceRepository) -> Device:
-    """Require a valid device token."""
-    now = datetime.now(timezone.utc)
+def require_device_token(
+    raw_token: str | None, device_repo: DeviceRepository, now: datetime
+) -> Device:
+    """Require a valid device token; record when the device was last seen."""
     if not raw_token:
         raise NotAuthenticatedError()
 
-    token_hash = sha256_hash(raw_token)
-    device = device_repo.get_by_token_hash(token_hash)
+    device = device_repo.get_by_token_hash(sha256_hash(raw_token))
     if device is None:
         raise InvalidTokenError()
     check_device_usable(device, now)

@@ -17,7 +17,7 @@ from dotmage_lite import crypto
 from dotmage_lite.api import Api
 from dotmage_lite.client import DotMage, LockedError
 from dotmage_lite.crypto import ContentIntegrityError, DecryptionError
-from dotmage_lite.db import get_db
+from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import DotMageError
 
 
@@ -45,7 +45,7 @@ class Console(cmd.Cmd):
             self.use_rawinput = False
             self.prompt = ""
             self.intro = None
-        self.api = Api(get_db())
+        self.api = Api(InMemoryDB())
         self.profiles: dict[str, DotMage] = {}
         self.current: DotMage | None = None
         self.bootstrap_secret: str | None = None

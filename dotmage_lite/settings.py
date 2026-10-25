@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from datetime import datetime, timezone
 
 
-@dataclass
+@dataclass(frozen=True)
 class Settings:
     token_ttl_seconds: int = 30 * 24 * 3600
     mode: str = "team"
 
 
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()
+def utc_now() -> datetime:
+    """The only place that reads the system clock; injected into Api."""
+    return datetime.now(timezone.utc)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from dotmage_lite.audit import AuditAction
 from dotmage_lite.calculations import (
@@ -16,7 +16,6 @@ from dotmage_lite.calculations import (
     redeeming_expiry,
     user_to_dict,
 )
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     NotAnOwnerError,
@@ -24,7 +23,7 @@ from dotmage_lite.exceptions import (
     UserExistsError,
     UserNotFoundError,
 )
-from dotmage_lite.models import Device, Invitation, User
+from dotmage_lite.models import Account, Actor, Device, Invitation, User
 from dotmage_lite.repositories import (
     AccountRepository,
     AuditRepository,
@@ -32,8 +31,7 @@ from dotmage_lite.repositories import (
     InvitationRepository,
     UserRepository,
 )
-from dotmage_lite.settings import Settings, get_settings
-from dotmage_lite.tokens import generate_device_token, generate_refresh_token
+from dotmage_lite.tokens import TokenGenerator
 
 
 class UserService:
@@ -44,29 +42,30 @@ class UserService:
         invitation_repo: InvitationRepository,
         device_repo: DeviceRepository,
         audit_repo: AuditRepository,
-        settings: Settings,
+        tokens: TokenGenerator,
+        token_ttl: timedelta,
     ) -> None:
         self.account_repo = account_repo
         self.user_repo = user_repo
         self.invitation_repo = invitation_repo
         self.device_repo = device_repo
         self.audit_repo = audit_repo
-        self.settings = settings
+        self.tokens = tokens
+        self.token_ttl = token_ttl
 
-    def _account(self):
+    def _account(self) -> Account:
         account = self.account_repo.get_account()
         if account is None:
             raise AccountNotFoundError()
         return account
 
-    def _acting_user(self, device: Device) -> User | None:
-        user = self.user_repo.get_by_id(device.user_id) if device.user_id else None
+    def _acting_user(self, actor: Actor) -> User | None:
+        user = self.user_repo.get_by_id(actor.user_id) if actor.user_id else None
         if user is None:
-            user = owner_of(self.user_repo.list_by_account(device.account_id))
+            user = owner_of(self.user_repo.list_by_account(actor.account_id))
         return user
 
-    def list_users(self, device: Device) -> dict:
-        now = datetime.now(timezone.utc)
+    def list_users(self, actor: Actor, *, now: datetime) -> dict:
         account = self._account()
         users = self.user_repo.list_by_account(account.id)
         invitations = self.invitation_repo.list_pending(account.id)
@@ -76,17 +75,16 @@ class UserService:
         }
 
     def invite(
-        self, device: Device, *, name: str, role: str, ttl: str,
-        redeem_hash: str, sealed_ak: str,
+        self, actor: Actor, *, name: str, role: str, ttl: str,
+        redeem_hash: str, sealed_ak: str, now: datetime,
     ) -> dict:
-        now = datetime.now(timezone.utc)
         account = self._account()
         if account.rotation_new_gen is not None:
             # A sealed AK from mid-rotation could go stale before redemption.
             raise RotationInProgressError()
 
-        actor = self._acting_user(device)
-        if actor is None or actor.role != "owner":
+        inviter = self._acting_user(actor)
+        if inviter is None or inviter.role != "owner":
             raise NotAnOwnerError()
 
         if self.user_repo.get_by_account_and_name(account.id, name):
@@ -100,25 +98,24 @@ class UserService:
             sealed_ak=sealed_ak,
             key_gen=account.current_key_gen,
             status="pending",
-            created_by=actor.id,
+            created_by=inviter.id,
             expires_at=now + parse_ttl(ttl),
             created_at=now,
         )
         self.invitation_repo.create(invitation)
 
         self.audit_repo.log(
-            AuditAction.USER_INVITED, account.id, device.id,
-            created_at=now, meta=f'{{"name": "{name}", "role": "{role}"}}',
-            user_id=actor.id,
+            AuditAction.USER_INVITED, account.id, actor.device_id,
+            user_id=inviter.id, created_at=now,
+            meta=f'{{"name": "{name}", "role": "{role}"}}',
         )
         return {
             "invitation_id": invitation.id,
             "expires_at": iso(invitation.expires_at),
         }
 
-    def redeem(self, invitation_id: str, redeem_secret: str) -> dict:
+    def redeem(self, invitation_id: str, redeem_secret: str, *, now: datetime) -> dict:
         """Step 1 (spec K.2): hand out the sealed AK."""
-        now = datetime.now(timezone.utc)
         invitation = check_invitation(
             self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
         )
@@ -132,9 +129,10 @@ class UserService:
             "role": invitation.role,
         }
 
-    def complete(self, invitation_id: str, redeem_secret: str, device_name: str) -> dict:
+    def complete(
+        self, invitation_id: str, redeem_secret: str, device_name: str, *, now: datetime
+    ) -> dict:
         """Step 2 (spec K.2): create the user + first device, burn the invite."""
-        now = datetime.now(timezone.utc)
         invitation = check_invitation(
             self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
         )
@@ -152,14 +150,14 @@ class UserService:
         )
         self.user_repo.create(user)
 
-        raw_token, token_hash = generate_device_token()
-        raw_refresh, refresh_hash = generate_refresh_token()
+        raw_token, token_hash = self.tokens.device()
+        raw_refresh, refresh_hash = self.tokens.refresh()
         device = Device(
             account_id=account.id,
             name=device_name,
             token_hash=token_hash,
             refresh_hash=refresh_hash,
-            token_expires_at=now + timedelta(seconds=self.settings.token_ttl_seconds),
+            token_expires_at=now + self.token_ttl,
             created_at=now,
             last_seen_at=now,
             user_id=user.id,
@@ -171,8 +169,8 @@ class UserService:
 
         self.audit_repo.log(
             AuditAction.USER_JOINED, account.id, device.id,
-            created_at=now, meta=f'{{"name": "{user.name}", "role": "{user.role}"}}',
-            user_id=user.id,
+            user_id=user.id, created_at=now,
+            meta=f'{{"name": "{user.name}", "role": "{user.role}"}}',
         )
 
         return {
@@ -183,24 +181,25 @@ class UserService:
             "expires_at": iso(device.token_expires_at),
         }
 
-    def change_role(self, device: Device, user_id: str, role: str) -> dict:
-        now = datetime.now(timezone.utc)
+    def change_role(self, actor: Actor, user_id: str, role: str, *, now: datetime) -> dict:
         account = self._account()
         target = self.user_repo.get_by_id(user_id)
         if target is None or target.account_id != account.id:
             raise UserNotFoundError()
         check_not_last_owner(target, self.user_repo.list_by_account(account.id), role)
+
         target.role = role
+
         self.audit_repo.log(
-            AuditAction.USER_ROLE_CHANGED, account.id, device.id,
-            created_at=now, meta=f'{{"name": "{target.name}", "role": "{role}"}}',
+            AuditAction.USER_ROLE_CHANGED, account.id, actor.device_id,
+            user_id=actor.user_id, created_at=now,
+            meta=f'{{"name": "{target.name}", "role": "{role}"}}',
         )
         return {"id": target.id, "name": target.name, "role": target.role}
 
-    def remove_user(self, device: Device, user_id: str) -> dict:
+    def remove_user(self, actor: Actor, user_id: str, *, now: datetime) -> dict:
         """Offboarding (spec K.5 / Phase 5): revoke devices.
         The caller is told to rotate the key — removal alone is not enough."""
-        now = datetime.now(timezone.utc)
         account = self._account()
         target = self.user_repo.get_by_id(user_id)
         if target is None or target.account_id != account.id:
@@ -216,8 +215,9 @@ class UserService:
         revoked = len(to_revoke)
 
         self.audit_repo.log(
-            AuditAction.USER_REMOVED, account.id, device.id,
-            created_at=now, meta=f'{{"name": "{target.name}", "devices_revoked": {revoked}}}',
+            AuditAction.USER_REMOVED, account.id, actor.device_id,
+            user_id=actor.user_id, created_at=now,
+            meta=f'{{"name": "{target.name}", "devices_revoked": {revoked}}}',
         )
         return {
             "id": target.id,
@@ -225,10 +225,3 @@ class UserService:
             "devices_revoked": revoked,
             "rotation_required": True,
         }
-
-
-def get_user_service(db: InMemoryDB) -> UserService:
-    return UserService(
-        AccountRepository(db), UserRepository(db), InvitationRepository(db),
-        DeviceRepository(db), AuditRepository(db), get_settings(),
-    )

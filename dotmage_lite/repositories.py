@@ -6,7 +6,7 @@ in-memory tables of `InMemoryDB` instead of issuing SQL.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.models import (
@@ -191,19 +191,17 @@ class AuditRepository:
         self,
         action: str,
         account_id: str,
-        device_id: str | None = None,
+        device_id: str | None,
         *,
+        user_id: str | None,
+        created_at: datetime,
         app_name: str | None = None,
         env_name: str | None = None,
         rev_number: int | None = None,
         meta: str | None = None,
-        created_at: datetime | None = None,
-        user_id: str | None = None,
     ) -> AuditLog:
-        # Team mode (spec E.9): attribute the acting user via the device row.
-        if user_id is None and device_id is not None:
-            device = self.db.devices.get(device_id)
-            user_id = device.user_id if device is not None else None
+        # Who and when are explicit arguments now: no hidden device lookup,
+        # no hidden clock read.
         entry = AuditLog(
             account_id=account_id,
             device_id=device_id,
@@ -212,7 +210,7 @@ class AuditRepository:
             env_name=env_name,
             rev_number=rev_number,
             meta=meta,
-            created_at=created_at or datetime.now(timezone.utc),
+            created_at=created_at,
             user_id=user_id,
         )
         self.db.audit_log[entry.id] = entry
