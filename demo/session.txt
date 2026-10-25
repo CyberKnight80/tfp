@@ -1,0 +1,47 @@
+# Демо-сценарий: python -m dotmage_lite < demo/session.txt
+# 1. Хранилище, приложение, окружения
+init alice
+app create shop
+env create shop prod
+env create shop dev
+# 2. Ревизии: set сливает ключи с последней ревизией и пушит новую
+set shop prod DB_URL=postgres://db/shop API_KEY=k1
+set shop prod API_KEY=k2 SENTRY_DSN=https://sentry/1
+pull shop prod
+history shop prod
+diff shop prod 1
+rollback shop prod 1
+pull shop prod
+status shop prod DB_URL=postgres://db/shop API_KEY=k1
+# 3. Конфликт: второе устройство пушит поверх устаревшей ревизии
+device add alice-desktop
+push shop prod --base 2 DB_URL=postgres://db/old
+use alice-laptop
+# 4. CI-токен ограничен одним app/env
+device ci shop prod 1d
+use ci:shop/prod
+pull shop prod
+pull shop dev
+use alice-laptop
+# 5. Команда: приглашение, вход, роли
+user invite bob editor 1d
+user join bob bob-laptop
+set shop dev DEBUG=1
+use alice-laptop
+user invite carol viewer 1d
+user join carol carol-laptop
+set shop dev DEBUG=0
+use alice-laptop
+user role carol editor
+user role alice viewer
+user list
+# 6. Удаление участника и ротация ключа
+user remove bob
+use bob-laptop
+pull shop prod
+use alice-laptop
+rotate
+pull shop prod
+device list
+audit shop - 8
+quit
