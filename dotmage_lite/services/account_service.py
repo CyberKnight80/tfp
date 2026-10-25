@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from dotmage_lite.audit import AuditAction
+from dotmage_lite.constructors import audit_event, new_account, new_user
 from dotmage_lite.exceptions import AccountExistsError
-from dotmage_lite.models import Account, User
+from dotmage_lite.models import Actor
 from dotmage_lite.repositories import AccountRepository, AuditRepository, UserRepository
 from dotmage_lite.tokens import TokenGenerator, sha256_hash
 
@@ -30,18 +31,15 @@ class AccountService:
             raise AccountExistsError()
 
         bootstrap_secret = self.tokens.bootstrap()
-        account = Account(
-            bootstrap_secret_hash=sha256_hash(bootstrap_secret),
-            created_at=now,
-        )
+        account = new_account(sha256_hash(bootstrap_secret), now=now)
         self.account_repo.create(account)
 
-        owner = User(account_id=account.id, name=owner_name, role="owner", created_at=now)
+        owner = new_user(account.id, owner_name, "owner", now=now)
         self.user_repo.create(owner)
 
-        self.audit_repo.log(
-            AuditAction.ACCOUNT_INIT, account.id, None, user_id=owner.id, created_at=now,
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ACCOUNT_INIT, Actor(account.id, None, owner.id), now=now,
+        ))
         return {
             "account_id": account.id,
             "owner": owner.name,

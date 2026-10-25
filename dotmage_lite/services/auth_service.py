@@ -5,13 +5,18 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import check_enrollment_token, credentials_to_dict, owner_of
+from dotmage_lite.calculations import (
+    actor_of,
+    check_enrollment_token,
+    credentials_to_dict,
+    owner_of,
+)
+from dotmage_lite.constructors import audit_event, new_device
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     InvalidBootstrapError,
     InvalidEnrollmentTokenError,
 )
-from dotmage_lite.models import Device
 from dotmage_lite.repositories import (
     AccountRepository,
     AuditRepository,
@@ -55,22 +60,14 @@ class AuthService:
 
         owner = owner_of(self.user_repo.list_by_account(account_id))
         issuer_user_id = enroll_device.user_id or (owner and owner.id)
-        device = Device(
-            account_id=account_id,
-            name=device_name,
-            token_hash=new_token_hash,
-            refresh_hash=new_refresh_hash,
-            token_expires_at=now + self.token_ttl,
-            created_at=now,
-            last_seen_at=now,
-            user_id=issuer_user_id or None,
+        device = new_device(
+            account_id, device_name,
+            token_hash=new_token_hash, refresh_hash=new_refresh_hash,
+            expires_at=now + self.token_ttl, user_id=issuer_user_id or None, now=now,
         )
         self.device_repo.create(device)
 
-        self.audit_repo.log(
-            AuditAction.DEVICE_REGISTERED, account_id, device.id,
-            user_id=device.user_id, created_at=now,
-        )
+        self.audit_repo.add(audit_event(AuditAction.DEVICE_REGISTERED, actor_of(device), now=now))
 
         return credentials_to_dict(device, new_raw_token, new_raw_refresh)
 
@@ -89,22 +86,14 @@ class AuthService:
         new_raw_refresh, new_refresh_hash = self.tokens.refresh()
 
         owner = owner_of(self.user_repo.list_by_account(account.id))
-        device = Device(
-            account_id=account.id,
-            name=device_name,
-            token_hash=new_token_hash,
-            refresh_hash=new_refresh_hash,
-            token_expires_at=now + self.token_ttl,
-            created_at=now,
-            last_seen_at=now,
-            user_id=owner.id if owner else None,
+        device = new_device(
+            account.id, device_name,
+            token_hash=new_token_hash, refresh_hash=new_refresh_hash,
+            expires_at=now + self.token_ttl, user_id=owner.id if owner else None, now=now,
         )
         self.device_repo.create(device)
         account.bootstrap_used = True
 
-        self.audit_repo.log(
-            AuditAction.DEVICE_REGISTERED, account.id, device.id,
-            user_id=device.user_id, created_at=now,
-        )
+        self.audit_repo.add(audit_event(AuditAction.DEVICE_REGISTERED, actor_of(device), now=now))
 
         return credentials_to_dict(device, new_raw_token, new_raw_refresh)

@@ -6,13 +6,14 @@ from datetime import datetime
 
 from dotmage_lite.audit import AuditAction
 from dotmage_lite.calculations import app_to_dict, env_to_dict
+from dotmage_lite.constructors import audit_event, new_app, new_environment
 from dotmage_lite.exceptions import (
     AppExistsError,
     AppNotFoundError,
     EnvExistsError,
     EnvNotFoundError,
 )
-from dotmage_lite.models import Actor, App, Environment
+from dotmage_lite.models import Actor
 from dotmage_lite.repositories import (
     AppRepository,
     AuditRepository,
@@ -42,18 +43,10 @@ class AppService:
         if existing is not None:
             raise AppExistsError(name)
 
-        app = App(
-            account_id=actor.account_id,
-            name=name,
-            created_at=now,
-            updated_at=now,
-        )
+        app = new_app(actor.account_id, name, now=now)
         self.app_repo.create(app)
 
-        self.audit_repo.log(
-            AuditAction.APP_CREATED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now, app_name=name,
-        )
+        self.audit_repo.add(audit_event(AuditAction.APP_CREATED, actor, now=now, app_name=name))
 
         return app_to_dict(app)
 
@@ -77,18 +70,12 @@ class AppService:
         if existing is not None:
             raise EnvExistsError(env_name)
 
-        env = Environment(
-            app_id=app.id,
-            name=env_name,
-            created_at=now,
-            updated_at=now,
-        )
+        env = new_environment(app.id, env_name, now=now)
         self.env_repo.create(env)
 
-        self.audit_repo.log(
-            AuditAction.ENV_CREATED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now, app_name=app_name, env_name=env_name,
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ENV_CREATED, actor, now=now, app_name=app_name, env_name=env_name,
+        ))
 
         return env_to_dict(env)
 
@@ -97,10 +84,7 @@ class AppService:
         if app is None:
             raise AppNotFoundError(name)
 
-        self.audit_repo.log(
-            AuditAction.APP_DELETED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now, app_name=name,
-        )
+        self.audit_repo.add(audit_event(AuditAction.APP_DELETED, actor, now=now, app_name=name))
 
         self.app_repo.delete(app)
 
@@ -115,10 +99,9 @@ class AppService:
         if environment is None:
             raise EnvNotFoundError(env_name)
 
-        self.audit_repo.log(
-            AuditAction.ENV_DELETED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now, app_name=app_name, env_name=env_name,
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ENV_DELETED, actor, now=now, app_name=app_name, env_name=env_name,
+        ))
 
         self.env_repo.delete(environment)
 

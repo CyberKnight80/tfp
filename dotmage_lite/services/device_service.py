@@ -11,8 +11,9 @@ from dotmage_lite.calculations import (
     iso,
     parse_ttl_seconds,
 )
+from dotmage_lite.constructors import audit_event, ci_device, enrollment_device
 from dotmage_lite.exceptions import DeviceNotFoundError
-from dotmage_lite.models import Actor, Device
+from dotmage_lite.models import Actor
 from dotmage_lite.repositories import AuditRepository, DeviceRepository
 from dotmage_lite.tokens import TokenGenerator
 
@@ -39,36 +40,26 @@ class DeviceService:
 
         target.revoked_at = now
 
-        self.audit_repo.log(
-            AuditAction.DEVICE_REVOKED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"revoked_device_id": "{target_device_id}"}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.DEVICE_REVOKED, actor, now=now,
+            meta={"revoked_device_id": target_device_id},
+        ))
         return {"ok": True}
 
     def create_enroll_token(
         self, actor: Actor, name: str, ttl: str, kind: str, *, now: datetime
     ) -> dict:
-        ttl_secs = parse_ttl_seconds(ttl)
         raw_token, token_hash = self.tokens.enrollment()
-
-        enroll_device = Device(
-            account_id=actor.account_id,
-            name=f"enroll:{name}",
-            token_hash=token_hash,
-            token_expires_at=now + timedelta(seconds=ttl_secs),
-            created_at=now,
-            # Carry the caller's identity so the device enrolled with this token
-            # belongs to the same user, not the owner.
-            user_id=actor.user_id,
+        enroll_device = enrollment_device(
+            actor, name, token_hash=token_hash,
+            ttl=timedelta(seconds=parse_ttl_seconds(ttl)), now=now,
         )
         self.device_repo.create(enroll_device)
 
-        self.audit_repo.log(
-            AuditAction.ENROLL_TOKEN_ISSUED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"name": "{name}", "kind": "{kind}", "ttl": "{ttl}"}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ENROLL_TOKEN_ISSUED, actor, now=now,
+            meta={"name": name, "kind": kind, "ttl": ttl},
+        ))
 
         return {
             "token": raw_token,
@@ -79,28 +70,17 @@ class DeviceService:
         self, actor: Actor, app: str, env: str, ttl: str, *, now: datetime
     ) -> dict:
         """Create a scoped CI device token restricted to a specific app+env."""
-        ttl_secs = parse_ttl_seconds(ttl)
         raw_token, token_hash = self.tokens.device()
         raw_refresh, refresh_hash = self.tokens.refresh()
-
-        ci_device = Device(
-            account_id=actor.account_id,
-            name=f"ci:{app}/{env}",
-            token_hash=token_hash,
-            refresh_hash=refresh_hash,
-            token_expires_at=now + timedelta(seconds=ttl_secs),
-            created_at=now,
-            last_seen_at=now,
-            user_id=actor.user_id,
-            allowed_app=app,
-            allowed_env=env,
+        device = ci_device(
+            actor, app, env, token_hash=token_hash, refresh_hash=refresh_hash,
+            ttl=timedelta(seconds=parse_ttl_seconds(ttl)), now=now,
         )
-        self.device_repo.create(ci_device)
+        self.device_repo.create(device)
 
-        self.audit_repo.log(
-            AuditAction.ENROLL_TOKEN_ISSUED, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"name": "ci:{app}/{env}", "kind": "ci", "app": "{app}", "env": "{env}"}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ENROLL_TOKEN_ISSUED, actor, now=now,
+            meta={"name": device.name, "kind": "ci", "app": app, "env": env},
+        ))
 
-        return credentials_to_dict(ci_device, raw_token, raw_refresh)
+        return credentials_to_dict(device, raw_token, raw_refresh)

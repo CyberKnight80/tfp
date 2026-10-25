@@ -28,12 +28,13 @@ NOW = datetime(2026, 10, 26, 12, 0, tzinfo=timezone.utc)
 
 
 def device(**kw) -> Device:
-    base = dict(account_id="acc", name="d", token_hash="h", token_expires_at=NOW + timedelta(days=1))
+    base = dict(account_id="acc", name="d", token_hash="h",
+                token_expires_at=NOW + timedelta(days=1), created_at=NOW)
     return Device(**{**base, **kw})
 
 
 def user(name: str, role: str = "editor", status: str = "active") -> User:
-    return User(account_id="acc", name=name, role=role, status=status, id=name)
+    return User(account_id="acc", name=name, role=role, status=status, id=name, created_at=NOW)
 
 
 class RevisionCalculationsTest(unittest.TestCase):
@@ -56,10 +57,10 @@ class RevisionCalculationsTest(unittest.TestCase):
             calc.resolve_rev_number("last", 0)
 
     def test_writable_key_gen(self):
-        account = Account(bootstrap_secret_hash="x", current_key_gen=3)
+        account = Account(bootstrap_secret_hash="x", created_at=NOW, current_key_gen=3)
         self.assertEqual(calc.writable_key_gen(account), 3)
         self.assertEqual(calc.writable_key_gen(None), 1)
-        rotating = Account(bootstrap_secret_hash="x", current_key_gen=3, rotation_new_gen=4)
+        rotating = replace(account, rotation_new_gen=4)
         with self.assertRaises(RotationInProgressError):
             calc.writable_key_gen(rotating)
 
@@ -99,7 +100,7 @@ class DeviceCalculationsTest(unittest.TestCase):
 class TeamCalculationsTest(unittest.TestCase):
     def invitation(self, **kw) -> Invitation:
         base = dict(account_id="acc", name="bob", redeem_hash=sha256_hash("s3cret"),
-                    expires_at=NOW + timedelta(hours=1))
+                    expires_at=NOW + timedelta(hours=1), created_at=NOW)
         return Invitation(**{**base, **kw})
 
     def test_check_invitation(self):
@@ -150,7 +151,7 @@ class TeamCalculationsTest(unittest.TestCase):
 
 class RotationCalculationsTest(unittest.TestCase):
     def test_begin(self):
-        idle = Account(bootstrap_secret_hash="x", current_key_gen=1)
+        idle = Account(bootstrap_secret_hash="x", created_at=NOW)
         self.assertFalse(calc.check_rotation_begin(idle, 2))
         with self.assertRaises(RotationConflictError):
             calc.check_rotation_begin(idle, 3)
@@ -160,7 +161,7 @@ class RotationCalculationsTest(unittest.TestCase):
             calc.check_rotation_begin(running, 5)
 
     def test_blob_and_complete(self):
-        idle = Account(bootstrap_secret_hash="x", current_key_gen=1)
+        idle = Account(bootstrap_secret_hash="x", created_at=NOW)
         running = replace(idle, rotation_new_gen=2)
         with self.assertRaises(RotationNotActiveError):
             calc.check_rotation_blob(idle, 2)
@@ -175,9 +176,9 @@ class RotationCalculationsTest(unittest.TestCase):
 class AuditAndClientCalculationsTest(unittest.TestCase):
     def test_filter_events(self):
         events = [
-            AuditLog(account_id="acc", action="push", app_name="shop", env_name="prod"),
-            AuditLog(account_id="acc", action="push", app_name="shop", env_name="dev"),
-            AuditLog(account_id="acc", action="app.created", app_name="blog"),
+            AuditLog(account_id="acc", action="push", created_at=NOW, app_name="shop", env_name="prod"),
+            AuditLog(account_id="acc", action="push", created_at=NOW, app_name="shop", env_name="dev"),
+            AuditLog(account_id="acc", action="app.created", created_at=NOW, app_name="blog"),
         ]
         self.assertEqual(calc.filter_events(events), events[::-1])
         self.assertEqual(calc.filter_events(events, app_name="shop"), [events[1], events[0]])

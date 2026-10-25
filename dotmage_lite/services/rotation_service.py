@@ -11,6 +11,7 @@ from dotmage_lite.calculations import (
     check_rotation_complete,
     owner_of,
 )
+from dotmage_lite.constructors import audit_event
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     AppOrEnvNotFoundError,
@@ -67,11 +68,10 @@ class RotationService:
         account.rotation_new_gen = new_key_gen
         stale = self._stale_count(account.id, new_key_gen)
 
-        self.audit_repo.log(
-            AuditAction.ROTATE_BEGIN, account.id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"new_gen": {new_key_gen}, "stale": {stale}}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ROTATE_BEGIN, actor, now=now,
+            meta={"new_gen": new_key_gen, "stale": stale},
+        ))
         return {"new_key_gen": new_key_gen, "stale_count": stale}
 
     def status(self, actor: Actor) -> dict:
@@ -115,11 +115,10 @@ class RotationService:
         revision.blob = blob
         revision.key_gen = key_gen
 
-        self.audit_repo.log(
-            AuditAction.ROTATE_BLOB, account.id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
+        self.audit_repo.add(audit_event(
+            AuditAction.ROTATE_BLOB, actor, now=now,
             app_name=app_name, env_name=env_name, rev_number=rev,
-        )
+        ))
         return {"rev_number": rev, "key_gen": key_gen}
 
     def complete(self, actor: Actor, *, now: datetime) -> dict:
@@ -141,9 +140,7 @@ class RotationService:
 
         account.rotation_new_gen = None
 
-        self.audit_repo.log(
-            AuditAction.ROTATE_COMPLETE, account.id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"new_gen": {new_gen}}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ROTATE_COMPLETE, actor, now=now, meta={"new_gen": new_gen},
+        ))
         return {"current_key_gen": new_gen}

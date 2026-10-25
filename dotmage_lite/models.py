@@ -4,17 +4,16 @@ Every row of the original SQLite schema becomes one plain Python object that
 lives in memory. One real-world entity == exactly one object in the system:
 repositories hand out the very same instance on every lookup, so a change made
 through one reference is visible through all of them (the ORM identity map).
+
+Timestamps have no default: the time is always passed in explicitly (see
+constructors.py), there is no hidden `datetime.now()` here.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-
-
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+from datetime import datetime
 
 
 def _new_uuid() -> str:
@@ -35,32 +34,32 @@ class Account:
     """The vault itself: one per server instance."""
 
     bootstrap_secret_hash: str
+    created_at: datetime
     id: str = field(default_factory=_new_uuid)
     bootstrap_used: bool = False
     # AK rotation (spec L): key generation + in-progress state.
     current_key_gen: int = 1
     rotation_new_gen: int | None = None
-    created_at: datetime = field(default_factory=_utcnow)
 
 
 @dataclass(eq=False)
 class App:
     account_id: str
     name: str
+    created_at: datetime
+    updated_at: datetime
     id: str = field(default_factory=_new_uuid)
-    created_at: datetime = field(default_factory=_utcnow)
-    updated_at: datetime = field(default_factory=_utcnow)
 
 
 @dataclass(eq=False)
 class Environment:
     app_id: str
     name: str
+    created_at: datetime
+    updated_at: datetime
     id: str = field(default_factory=_new_uuid)
     latest_rev: int = 0
     protected: bool = False
-    created_at: datetime = field(default_factory=_utcnow)
-    updated_at: datetime = field(default_factory=_utcnow)
 
 
 @dataclass(eq=False)
@@ -71,13 +70,13 @@ class Revision:
     rev_number: int
     blob: str
     device_id: str
+    created_at: datetime
     content_hash: str | None = None
     parent_rev: int | None = None
     rollback_of: int | None = None
     # AK generation this blob is encrypted with (spec L.0).
     key_gen: int = 1
     id: str = field(default_factory=_new_uuid)
-    created_at: datetime = field(default_factory=_utcnow)
 
 
 @dataclass(eq=False)
@@ -86,9 +85,9 @@ class Device:
     name: str
     token_hash: str
     token_expires_at: datetime
+    created_at: datetime
     id: str = field(default_factory=_new_uuid)
     refresh_hash: str | None = None
-    created_at: datetime = field(default_factory=_utcnow)
     last_seen_at: datetime | None = None
     revoked_at: datetime | None = None
     allowed_app: str | None = None
@@ -101,6 +100,7 @@ class Device:
 class AuditLog:
     account_id: str
     action: str
+    created_at: datetime
     device_id: str | None = None
     app_name: str | None = None
     env_name: str | None = None
@@ -109,7 +109,6 @@ class AuditLog:
     # Team mode (spec E.9): acting user, when known.
     user_id: str | None = None
     id: str = field(default_factory=_new_uuid)
-    created_at: datetime = field(default_factory=_utcnow)
 
 
 @dataclass(eq=False)
@@ -118,11 +117,11 @@ class User:
 
     account_id: str
     name: str
+    created_at: datetime
     role: str = "owner"
     status: str = "active"
     key_gen: int = 1
     id: str = field(default_factory=_new_uuid)
-    created_at: datetime = field(default_factory=_utcnow)
     removed_at: datetime | None = None
 
 
@@ -134,10 +133,10 @@ class Invitation:
     name: str
     redeem_hash: str
     expires_at: datetime
+    created_at: datetime
     role: str = "editor"
     sealed_ak: str | None = None
     key_gen: int = 1
     status: str = "pending"
     created_by: str | None = None
     id: str = field(default_factory=_new_uuid)
-    created_at: datetime = field(default_factory=_utcnow)

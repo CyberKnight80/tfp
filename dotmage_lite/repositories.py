@@ -6,8 +6,6 @@ in-memory tables of `InMemoryDB` instead of issuing SQL.
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.models import (
     Account,
@@ -187,34 +185,9 @@ class AuditRepository:
     def __init__(self, db: InMemoryDB) -> None:
         self.db = db
 
-    def log(
-        self,
-        action: str,
-        account_id: str,
-        device_id: str | None,
-        *,
-        user_id: str | None,
-        created_at: datetime,
-        app_name: str | None = None,
-        env_name: str | None = None,
-        rev_number: int | None = None,
-        meta: str | None = None,
-    ) -> AuditLog:
-        # Who and when are explicit arguments now: no hidden device lookup,
-        # no hidden clock read.
-        entry = AuditLog(
-            account_id=account_id,
-            device_id=device_id,
-            action=action,
-            app_name=app_name,
-            env_name=env_name,
-            rev_number=rev_number,
-            meta=meta,
-            created_at=created_at,
-            user_id=user_id,
-        )
-        self.db.audit_log[entry.id] = entry
-        return entry
+    def add(self, event: AuditLog) -> AuditLog:
+        self.db.audit_log[event.id] = event
+        return event
 
     def list_for_account(self, account_id: str) -> list[AuditLog]:
         """All events of the account in insertion (= chronological) order."""

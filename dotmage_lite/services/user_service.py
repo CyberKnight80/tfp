@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from dotmage_lite.audit import AuditAction
@@ -16,6 +17,7 @@ from dotmage_lite.calculations import (
     redeeming_expiry,
     user_to_dict,
 )
+from dotmage_lite.constructors import audit_event, new_device, new_invitation, new_user
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     NotAnOwnerError,
@@ -23,7 +25,7 @@ from dotmage_lite.exceptions import (
     UserExistsError,
     UserNotFoundError,
 )
-from dotmage_lite.models import Account, Actor, Device, Invitation, User
+from dotmage_lite.models import Account, Actor, User
 from dotmage_lite.repositories import (
     AccountRepository,
     AuditRepository,
@@ -90,25 +92,16 @@ class UserService:
         if self.user_repo.get_by_account_and_name(account.id, name):
             raise UserExistsError(name)
 
-        invitation = Invitation(
-            account_id=account.id,
-            name=name,
-            role=role,
-            redeem_hash=redeem_hash,
-            sealed_ak=sealed_ak,
-            key_gen=account.current_key_gen,
-            status="pending",
-            created_by=inviter.id,
-            expires_at=now + parse_ttl(ttl),
-            created_at=now,
+        invitation = new_invitation(
+            account, inviter, name=name, role=role, redeem_hash=redeem_hash,
+            sealed_ak=sealed_ak, ttl=parse_ttl(ttl), now=now,
         )
         self.invitation_repo.create(invitation)
 
-        self.audit_repo.log(
-            AuditAction.USER_INVITED, account.id, actor.device_id,
-            user_id=inviter.id, created_at=now,
-            meta=f'{{"name": "{name}", "role": "{role}"}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.USER_INVITED, replace(actor, user_id=inviter.id), now=now,
+            meta={"name": name, "role": role},
+        ))
         return {
             "invitation_id": invitation.id,
             "expires_at": iso(invitation.expires_at),
@@ -141,37 +134,26 @@ class UserService:
         if self.user_repo.get_by_account_and_name(account.id, invitation.name):
             raise UserExistsError(invitation.name)
 
-        user = User(
-            account_id=account.id,
-            name=invitation.name,
-            role=invitation.role,
-            key_gen=invitation.key_gen,
-            created_at=now,
+        user = new_user(
+            account.id, invitation.name, invitation.role, key_gen=invitation.key_gen, now=now,
         )
         self.user_repo.create(user)
 
         raw_token, token_hash = self.tokens.device()
         raw_refresh, refresh_hash = self.tokens.refresh()
-        device = Device(
-            account_id=account.id,
-            name=device_name,
-            token_hash=token_hash,
-            refresh_hash=refresh_hash,
-            token_expires_at=now + self.token_ttl,
-            created_at=now,
-            last_seen_at=now,
-            user_id=user.id,
+        device = new_device(
+            account.id, device_name, token_hash=token_hash, refresh_hash=refresh_hash,
+            expires_at=now + self.token_ttl, user_id=user.id, now=now,
         )
         self.device_repo.create(device)
 
         invitation.status = "used"
         invitation.sealed_ak = None
 
-        self.audit_repo.log(
-            AuditAction.USER_JOINED, account.id, device.id,
-            user_id=user.id, created_at=now,
-            meta=f'{{"name": "{user.name}", "role": "{user.role}"}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.USER_JOINED, Actor(account.id, device.id, user.id), now=now,
+            meta={"name": user.name, "role": user.role},
+        ))
 
         return {
             "user_id": user.id,
@@ -190,11 +172,10 @@ class UserService:
 
         target.role = role
 
-        self.audit_repo.log(
-            AuditAction.USER_ROLE_CHANGED, account.id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"name": "{target.name}", "role": "{role}"}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.USER_ROLE_CHANGED, actor, now=now,
+            meta={"name": target.name, "role": role},
+        ))
         return {"id": target.id, "name": target.name, "role": target.role}
 
     def remove_user(self, actor: Actor, user_id: str, *, now: datetime) -> dict:
@@ -214,11 +195,10 @@ class UserService:
             dev.revoked_at = now
         revoked = len(to_revoke)
 
-        self.audit_repo.log(
-            AuditAction.USER_REMOVED, account.id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            meta=f'{{"name": "{target.name}", "devices_revoked": {revoked}}}',
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.USER_REMOVED, actor, now=now,
+            meta={"name": target.name, "devices_revoked": revoked},
+        ))
         return {
             "id": target.id,
             "name": target.name,

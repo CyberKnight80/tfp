@@ -7,15 +7,14 @@ from datetime import datetime
 from dotmage_lite.audit import AuditAction
 from dotmage_lite.calculations import (
     iso,
-    next_rev_number,
     resolve_rev_number,
     revision_meta_to_dict,
     revision_to_dict,
-    stored_parent_rev,
     writable_key_gen,
 )
+from dotmage_lite.constructors import audit_event, pushed_revision, rollback_revision
 from dotmage_lite.exceptions import AppOrEnvNotFoundError, RevisionNotFoundError
-from dotmage_lite.models import Account, Actor, App, Environment, Revision
+from dotmage_lite.models import Account, Actor, App, Environment
 from dotmage_lite.repositories import (
     AccountRepository,
     AppRepository,
@@ -73,32 +72,24 @@ class RevisionService:
         if environment is None:
             raise AppOrEnvNotFoundError()
 
-        new_rev_number = next_rev_number(environment.latest_rev, parent_rev)
-
-        rev = Revision(
-            environment_id=environment.id,
-            rev_number=new_rev_number,
-            blob=blob,
-            content_hash=content_hash,
-            parent_rev=stored_parent_rev(parent_rev),
-            device_id=actor.device_id,
-            created_at=now,
-            key_gen=current_gen,
+        rev = pushed_revision(
+            environment, actor,
+            blob=blob, content_hash=content_hash, parent_rev=parent_rev,
+            key_gen=current_gen, now=now,
         )
         self.revision_repo.create(rev)
 
-        environment.latest_rev = new_rev_number
+        environment.latest_rev = rev.rev_number
         environment.updated_at = now
         app.updated_at = now
 
-        self.audit_repo.log(
-            AuditAction.PUSH, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            app_name=app_name, env_name=env_name, rev_number=new_rev_number,
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.PUSH, actor, now=now,
+            app_name=app_name, env_name=env_name, rev_number=rev.rev_number,
+        ))
 
         return {
-            "rev_number": new_rev_number,
+            "rev_number": rev.rev_number,
             "created_at": iso(now),
             "device_id": actor.device_id,
         }
@@ -113,11 +104,10 @@ class RevisionService:
         if revision is None:
             raise RevisionNotFoundError(rev_number)
 
-        self.audit_repo.log(
-            AuditAction.PULL, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
+        self.audit_repo.add(audit_event(
+            AuditAction.PULL, actor, now=now,
             app_name=app_name, env_name=env_name, rev_number=rev_number,
-        )
+        ))
 
         return revision_to_dict(revision)
 
@@ -136,32 +126,19 @@ class RevisionService:
         if source is None:
             raise RevisionNotFoundError(to_rev)
 
-        new_rev_number = environment.latest_rev + 1
-
-        rev = Revision(
-            environment_id=environment.id,
-            rev_number=new_rev_number,
-            blob=source.blob,
-            content_hash=source.content_hash,
-            parent_rev=environment.latest_rev,
-            device_id=actor.device_id,
-            rollback_of=to_rev,
-            created_at=now,
-            key_gen=source.key_gen,
-        )
+        rev = rollback_revision(environment, source, actor, now=now)
         self.revision_repo.create(rev)
 
-        environment.latest_rev = new_rev_number
+        environment.latest_rev = rev.rev_number
         environment.updated_at = now
         app.updated_at = now
 
-        self.audit_repo.log(
-            AuditAction.ROLLBACK, actor.account_id, actor.device_id,
-            user_id=actor.user_id, created_at=now,
-            app_name=app_name, env_name=env_name, rev_number=new_rev_number,
-        )
+        self.audit_repo.add(audit_event(
+            AuditAction.ROLLBACK, actor, now=now,
+            app_name=app_name, env_name=env_name, rev_number=rev.rev_number,
+        ))
 
         return {
-            "rev_number": new_rev_number,
+            "rev_number": rev.rev_number,
             "copied_from": to_rev,
         }
