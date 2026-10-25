@@ -67,8 +67,8 @@ class TimeTest(unittest.TestCase):
 
     def test_timestamps_come_from_the_clock(self):
         self.alice.create_app("shop")
-        self.assertEqual(self.alice.list_apps()[0]["created_at"], "2026-10-26T12:00:00+00:00Z")
-        self.assertEqual(self.alice.audit(limit=1)[0]["at"], "2026-10-26T12:00:00+00:00Z")
+        self.assertEqual(self.alice.list_apps()[0]["created_at"], "2026-10-26T12:00:00Z")
+        self.assertEqual(self.alice.audit(limit=1)[0]["at"], "2026-10-26T12:00:00Z")
 
     def test_device_token_expires_after_ttl(self):
         self.clock.advance(minutes=59)

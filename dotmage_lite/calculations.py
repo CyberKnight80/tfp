@@ -8,7 +8,7 @@ of the result (same input -> same error), not a side effect.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Iterable, Sequence
 
 from dotmage_lite import crypto
@@ -45,7 +45,16 @@ REDEEM_GRACE = timedelta(minutes=15)
 
 
 def iso(dt: datetime | None) -> str | None:
-    return dt.isoformat() + "Z" if dt is not None else None
+    """UTC timestamp as `YYYY-MM-DDTHH:MM:SS[.ffffff]Z`.
+
+    The original `dt.isoformat() + "Z"` produced `...+00:00Z` for timezone-aware
+    datetimes (every freshly created object); fixed once here for all callers.
+    """
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt.isoformat() + "Z"
 
 
 # -- ttl ---------------------------------------------------------------------- #

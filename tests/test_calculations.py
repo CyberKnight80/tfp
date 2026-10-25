@@ -193,6 +193,9 @@ class AuditAndClientCalculationsTest(unittest.TestCase):
     def test_iso(self):
         self.assertIsNone(calc.iso(None))
         self.assertEqual(calc.iso(datetime(2026, 1, 2, 3, 4, 5)), "2026-01-02T03:04:05Z")
+        self.assertEqual(calc.iso(NOW), "2026-10-26T12:00:00Z")
+        msk = timezone(timedelta(hours=3))
+        self.assertEqual(calc.iso(datetime(2026, 1, 2, 3, 0, tzinfo=msk)), "2026-01-02T00:00:00Z")
 
 
 if __name__ == "__main__":
