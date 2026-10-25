@@ -5,14 +5,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from dotmage_lite.audit import AuditAction
+from dotmage_lite.calculations import (
+    check_rotation_begin,
+    check_rotation_blob,
+    check_rotation_complete,
+    owner_of,
+)
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     AppOrEnvNotFoundError,
     RevisionNotFoundError,
-    RotationConflictError,
-    RotationIncompleteError,
-    RotationNotActiveError,
 )
 from dotmage_lite.models import Device
 from dotmage_lite.repositories import (
@@ -54,25 +57,17 @@ class RotationService:
         return len(self.revision_repo.list_stale(account_id, new_gen))
 
     def begin(self, device: Device, new_key_gen: int) -> dict:
+        now = datetime.now(timezone.utc)
         account = self._account()
-        if account.rotation_new_gen is not None:
+        if check_rotation_begin(account, new_key_gen):
             # Idempotent re-begin with the same target generation (resume).
-            if account.rotation_new_gen == new_key_gen:
-                return {
-                    "new_key_gen": account.rotation_new_gen,
-                    "stale_count": self._stale_count(account.id, account.rotation_new_gen),
-                }
-            raise RotationConflictError(
-                f"another rotation to gen {account.rotation_new_gen} is in progress"
-            )
-        if new_key_gen != account.current_key_gen + 1:
-            raise RotationConflictError(
-                f"new_key_gen must be {account.current_key_gen + 1}"
-            )
+            return {
+                "new_key_gen": new_key_gen,
+                "stale_count": self._stale_count(account.id, new_key_gen),
+            }
 
         account.rotation_new_gen = new_key_gen
         stale = self._stale_count(account.id, new_key_gen)
-        now = datetime.now(timezone.utc)
         self.audit_repo.log(
             AuditAction.ROTATE_BEGIN, account.id, device.id,
             created_at=now, meta=f'{{"new_gen": {new_key_gen}, "stale": {stale}}}',
@@ -104,13 +99,9 @@ class RotationService:
         self, device: Device, app_name: str, env_name: str, rev: int,
         *, blob: str, key_gen: int,
     ) -> dict:
+        now = datetime.now(timezone.utc)
         account = self._account()
-        if account.rotation_new_gen is None:
-            raise RotationNotActiveError()
-        if key_gen != account.rotation_new_gen:
-            raise RotationConflictError(
-                f"key_gen must be {account.rotation_new_gen}"
-            )
+        check_rotation_blob(account, key_gen)
 
         app = self.app_repo.get_by_account_and_name(account.id, app_name)
         if app is None:
@@ -125,7 +116,6 @@ class RotationService:
         revision.blob = blob
         revision.key_gen = key_gen
 
-        now = datetime.now(timezone.utc)
         self.audit_repo.log(
             AuditAction.ROTATE_BLOB, account.id, device.id,
             app_name=app_name, env_name=env_name, rev_number=rev, created_at=now,
@@ -133,14 +123,12 @@ class RotationService:
         return {"rev_number": rev, "key_gen": key_gen}
 
     def complete(self, device: Device) -> dict:
+        now = datetime.now(timezone.utc)
         account = self._account()
-        if account.rotation_new_gen is None:
-            raise RotationNotActiveError()
-
-        new_gen = account.rotation_new_gen
-        stale = self._stale_count(account.id, new_gen)
-        if stale > 0:
-            raise RotationIncompleteError(stale)
+        new_gen = check_rotation_complete(
+            account,
+            self._stale_count(account.id, account.rotation_new_gen or 0),
+        )
 
         # Cut over: the new generation becomes the account's live one.
         account.current_key_gen = new_gen
@@ -148,13 +136,12 @@ class RotationService:
         # The rotator's user row cuts over with the account (spec K.0/L.1).
         user = self.user_repo.get_by_id(device.user_id) if device.user_id else None
         if user is None:
-            user = self.user_repo.owner_of(account.id)
+            user = owner_of(self.user_repo.list_by_account(account.id))
         if user is not None:
             user.key_gen = new_gen
 
         account.rotation_new_gen = None
 
-        now = datetime.now(timezone.utc)
         self.audit_repo.log(
             AuditAction.ROTATE_COMPLETE, account.id, device.id,
             created_at=now, meta=f'{{"new_gen": {new_gen}}}',

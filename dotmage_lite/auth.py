@@ -9,14 +9,12 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from dotmage_lite.calculations import check_device_usable, owner_of
 from dotmage_lite.exceptions import (
-    DeviceRevokedError,
-    DeviceScopeError,
     InvalidTokenError,
     NotAnOwnerError,
     NotAuthenticatedError,
     RoleForbiddenError,
-    TokenExpiredError,
 )
 from dotmage_lite.models import Device, User
 from dotmage_lite.repositories import DeviceRepository, UserRepository
@@ -25,6 +23,7 @@ from dotmage_lite.tokens import sha256_hash
 
 def require_device_token(raw_token: str | None, device_repo: DeviceRepository) -> Device:
     """Require a valid device token."""
+    now = datetime.now(timezone.utc)
     if not raw_token:
         raise NotAuthenticatedError()
 
@@ -32,23 +31,10 @@ def require_device_token(raw_token: str | None, device_repo: DeviceRepository) -
     device = device_repo.get_by_token_hash(token_hash)
     if device is None:
         raise InvalidTokenError()
-    if device.revoked_at is not None:
-        raise DeviceRevokedError()
-
-    now = datetime.now(timezone.utc)
-    if device.token_expires_at < now:
-        raise TokenExpiredError()
+    check_device_usable(device, now)
 
     device.last_seen_at = now
     return device
-
-
-def check_device_scope(device: Device, app_name: str, env_name: str | None = None) -> None:
-    """Raise DeviceScopeError if device is scoped and doesn't match the request."""
-    if device.allowed_app is not None and device.allowed_app != app_name:
-        raise DeviceScopeError()
-    if device.allowed_env is not None and env_name is not None and device.allowed_env != env_name:
-        raise DeviceScopeError()
 
 
 # --- Roles (spec B.9, Phase 4) -------------------------------------------
@@ -59,7 +45,7 @@ def check_device_scope(device: Device, app_name: str, env_name: str | None = Non
 def acting_user(device: Device, user_repo: UserRepository) -> User | None:
     if device.user_id:
         return user_repo.get_by_id(device.user_id)
-    return user_repo.owner_of(device.account_id)
+    return owner_of(user_repo.list_by_account(device.account_id))
 
 
 def require_editor(device: Device, user_repo: UserRepository) -> None:

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-import re
 from datetime import datetime, timedelta, timezone
 
 from dotmage_lite.audit import AuditAction
+from dotmage_lite.calculations import (
+    credentials_to_dict,
+    device_to_dict,
+    iso,
+    parse_ttl_seconds,
+)
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import DeviceNotFoundError
 from dotmage_lite.models import Device
@@ -16,15 +21,6 @@ from dotmage_lite.tokens import (
     generate_enrollment_token,
     generate_refresh_token,
 )
-
-
-def _parse_ttl(value: str) -> int:
-    m = re.fullmatch(r"(\d+)\s*([smhd])", value.strip())
-    if not m:
-        return int(value)
-    amount = int(m.group(1))
-    unit = m.group(2)
-    return amount * {"s": 1, "m": 60, "h": 3600, "d": 86400}[unit]
 
 
 class DeviceService:
@@ -40,30 +36,16 @@ class DeviceService:
 
     def list_devices(self, device: Device) -> dict:
         devices = self.device_repo.list_by_account(device.account_id)
-        return {
-            "devices": [
-                {
-                    "id": d.id,
-                    "name": d.name,
-                    "last_seen": d.last_seen_at.isoformat() + "Z" if d.last_seen_at else None,
-                    "expires_at": d.token_expires_at.isoformat() + "Z",
-                    "revoked": d.revoked_at is not None,
-                    "created_at": d.created_at.isoformat() + "Z",
-                    "allowed_app": d.allowed_app,
-                    "allowed_env": d.allowed_env,
-                }
-                for d in devices
-            ]
-        }
+        return {"devices": [device_to_dict(d) for d in devices]}
 
     def revoke_device(self, device: Device, target_device_id: str) -> dict:
+        now = datetime.now(timezone.utc)
         target = self.device_repo.get_by_id_and_account(
             target_device_id, device.account_id
         )
         if target is None:
             raise DeviceNotFoundError()
 
-        now = datetime.now(timezone.utc)
         target.revoked_at = now
 
         self.audit_repo.log(
@@ -76,8 +58,8 @@ class DeviceService:
     def create_enroll_token(
         self, device: Device, name: str, ttl: str, kind: str
     ) -> dict:
-        ttl_secs = _parse_ttl(ttl)
         now = datetime.now(timezone.utc)
+        ttl_secs = parse_ttl_seconds(ttl)
 
         raw_token, token_hash = generate_enrollment_token()
 
@@ -101,15 +83,15 @@ class DeviceService:
 
         return {
             "token": raw_token,
-            "expires_at": enroll_device.token_expires_at.isoformat() + "Z",
+            "expires_at": iso(enroll_device.token_expires_at),
         }
 
     def create_ci_token(
         self, device: Device, app: str, env: str, ttl: str,
     ) -> dict:
         """Create a scoped CI device token restricted to a specific app+env."""
-        ttl_secs = _parse_ttl(ttl)
         now = datetime.now(timezone.utc)
+        ttl_secs = parse_ttl_seconds(ttl)
 
         raw_token, token_hash = generate_device_token()
         raw_refresh, refresh_hash = generate_refresh_token()
@@ -134,12 +116,7 @@ class DeviceService:
             meta=f'{{"name": "ci:{app}/{env}", "kind": "ci", "app": "{app}", "env": "{env}"}}',
         )
 
-        return {
-            "device_token": raw_token,
-            "refresh_token": raw_refresh,
-            "device_id": ci_device.id,
-            "token_expires_at": ci_device.token_expires_at.isoformat() + "Z",
-        }
+        return credentials_to_dict(ci_device, raw_token, raw_refresh)
 
 
 def get_device_service(db: InMemoryDB) -> DeviceService:

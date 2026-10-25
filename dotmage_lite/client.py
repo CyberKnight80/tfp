@@ -10,6 +10,7 @@ import secrets
 
 from dotmage_lite import crypto, dotenv
 from dotmage_lite.api import Api
+from dotmage_lite.calculations import compute_diff, compute_drift, merge_env, without_keys
 from dotmage_lite.exceptions import RevisionNotFoundError
 from dotmage_lite.tokens import sha256_hash
 
@@ -46,42 +47,6 @@ class Session:
 
     def decrypt(self, ciphertext: str) -> dict[str, str]:
         return crypto.decrypt_blob(self.account_key, ciphertext)
-
-
-def compute_diff(
-    app: str, env: str, rev_a: int, rev_b: int,
-    data_a: dict[str, str], data_b: dict[str, str],
-) -> dict:
-    """Compute a per-key diff going from ``rev_a`` (``data_a``) to ``rev_b`` (``data_b``)."""
-    changes = []
-    for key in sorted(set(data_a) | set(data_b)):
-        in_a, in_b = key in data_a, key in data_b
-        if in_a and not in_b:
-            changes.append({"key": key, "kind": "removed", "old": data_a[key], "new": None})
-        elif in_b and not in_a:
-            changes.append({"key": key, "kind": "added", "old": None, "new": data_b[key]})
-        elif data_a[key] != data_b[key]:
-            changes.append({"key": key, "kind": "changed", "old": data_a[key], "new": data_b[key]})
-        else:
-            changes.append({"key": key, "kind": "unchanged", "old": data_a[key], "new": data_b[key]})
-    return {"app": app, "env": env, "rev_a": rev_a, "rev_b": rev_b, "changes": changes}
-
-
-def compute_drift(
-    app: str, env: str, local: dict[str, str], remote_hash: str | None, remote_rev: int,
-) -> dict:
-    """Classify a local env against the latest remote revision (hash comparison)."""
-    local_hash = crypto.content_hash(local)
-    if remote_rev == 0:
-        state = "no_remote"
-    elif remote_hash is not None and remote_hash == local_hash:
-        state = "synced"
-    else:
-        state = "diverged"
-    return {
-        "app": app, "env": env, "state": state,
-        "local_hash": local_hash, "remote_hash": remote_hash, "remote_rev": remote_rev,
-    }
 
 
 class DotMage:
@@ -188,14 +153,10 @@ class DotMage:
             current = self.pull(app, env)
         except RevisionNotFoundError:
             current = {}
-        current.update(updates)
-        return self.push(app, env, current)
+        return self.push(app, env, merge_env(current, updates))
 
     def unset(self, app: str, env: str, keys: list[str]) -> dict:
-        current = self.pull(app, env)
-        for key in keys:
-            current.pop(key, None)
-        return self.push(app, env, current)
+        return self.push(app, env, without_keys(self.pull(app, env), keys))
 
     # -- revisions --------------------------------------------------------- #
 

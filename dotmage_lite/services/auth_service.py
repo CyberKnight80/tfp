@@ -5,11 +5,10 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from dotmage_lite.audit import AuditAction
+from dotmage_lite.calculations import check_enrollment_token, credentials_to_dict, owner_of
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
-    EnrollmentTokenExpiredError,
-    EnrollmentTokenRevokedError,
     InvalidBootstrapError,
     InvalidEnrollmentTokenError,
 )
@@ -40,16 +39,12 @@ class AuthService:
         self.user_repo = user_repo
 
     def register_device(self, enrollment_token: str, device_name: str) -> dict:
+        now = datetime.now(timezone.utc)
         token_hash = sha256_hash(enrollment_token)
         enroll_device = self.device_repo.get_by_token_hash(token_hash)
         if enroll_device is None:
             raise InvalidEnrollmentTokenError()
-        if enroll_device.revoked_at is not None:
-            raise EnrollmentTokenRevokedError()
-
-        now = datetime.now(timezone.utc)
-        if enroll_device.token_expires_at < now:
-            raise EnrollmentTokenExpiredError()
+        check_enrollment_token(enroll_device, now)
 
         account_id = enroll_device.account_id
 
@@ -60,9 +55,8 @@ class AuthService:
         new_raw_token, new_token_hash = generate_device_token()
         new_raw_refresh, new_refresh_hash = generate_refresh_token()
 
-        issuer_user_id = enroll_device.user_id or (
-            (owner := self.user_repo.owner_of(account_id)) and owner.id
-        )
+        owner = owner_of(self.user_repo.list_by_account(account_id))
+        issuer_user_id = enroll_device.user_id or (owner and owner.id)
         device = Device(
             account_id=account_id,
             name=device_name,
@@ -80,15 +74,11 @@ class AuthService:
             created_at=now,
         )
 
-        return {
-            "device_token": new_raw_token,
-            "refresh_token": new_raw_refresh,
-            "device_id": device.id,
-            "token_expires_at": device.token_expires_at.isoformat() + "Z",
-        }
+        return credentials_to_dict(device, new_raw_token, new_raw_refresh)
 
     def register_device_with_bootstrap(self, bootstrap_secret: str, device_name: str) -> dict:
         """Register a new device using the bootstrap secret."""
+        now = datetime.now(timezone.utc)
         account = self.account_repo.get_account()
         if account is None:
             raise AccountNotFoundError()
@@ -97,11 +87,10 @@ class AuthService:
         if provided_hash != account.bootstrap_secret_hash:
             raise InvalidBootstrapError()
 
-        now = datetime.now(timezone.utc)
         new_raw_token, new_token_hash = generate_device_token()
         new_raw_refresh, new_refresh_hash = generate_refresh_token()
 
-        owner = self.user_repo.owner_of(account.id)
+        owner = owner_of(self.user_repo.list_by_account(account.id))
         device = Device(
             account_id=account.id,
             name=device_name,
@@ -119,12 +108,7 @@ class AuthService:
             AuditAction.DEVICE_REGISTERED, account.id, device.id, created_at=now,
         )
 
-        return {
-            "device_token": new_raw_token,
-            "refresh_token": new_raw_refresh,
-            "device_id": device.id,
-            "token_expires_at": device.token_expires_at.isoformat() + "Z",
-        }
+        return credentials_to_dict(device, new_raw_token, new_raw_refresh)
 
 
 def get_auth_service(db: InMemoryDB) -> AuthService:

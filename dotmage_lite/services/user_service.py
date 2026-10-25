@@ -5,11 +5,20 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from dotmage_lite.audit import AuditAction
+from dotmage_lite.calculations import (
+    check_invitation,
+    check_not_last_owner,
+    devices_to_revoke,
+    invitation_to_dict,
+    iso,
+    owner_of,
+    parse_ttl,
+    redeeming_expiry,
+    user_to_dict,
+)
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
-    InvitationInvalidError,
-    LastOwnerError,
     NotAnOwnerError,
     RotationInProgressError,
     UserExistsError,
@@ -24,22 +33,7 @@ from dotmage_lite.repositories import (
     UserRepository,
 )
 from dotmage_lite.settings import Settings, get_settings
-from dotmage_lite.tokens import generate_device_token, generate_refresh_token, sha256_hash
-
-REDEEM_GRACE = timedelta(minutes=15)
-
-
-def _parse_ttl(ttl: str) -> timedelta:
-    ttl = ttl.strip().lower()
-    if ttl.endswith("d"):
-        return timedelta(days=int(ttl[:-1]))
-    if ttl.endswith("h"):
-        return timedelta(hours=int(ttl[:-1]))
-    if ttl.endswith("m"):
-        return timedelta(minutes=int(ttl[:-1]))
-    if ttl.endswith("s"):
-        return timedelta(seconds=int(ttl[:-1]))
-    return timedelta(seconds=int(ttl))
+from dotmage_lite.tokens import generate_device_token, generate_refresh_token
 
 
 class UserService:
@@ -68,42 +62,24 @@ class UserService:
     def _acting_user(self, device: Device) -> User | None:
         user = self.user_repo.get_by_id(device.user_id) if device.user_id else None
         if user is None:
-            user = self.user_repo.owner_of(device.account_id)
+            user = owner_of(self.user_repo.list_by_account(device.account_id))
         return user
 
     def list_users(self, device: Device) -> dict:
+        now = datetime.now(timezone.utc)
         account = self._account()
         users = self.user_repo.list_by_account(account.id)
         invitations = self.invitation_repo.list_pending(account.id)
-        now = datetime.now(timezone.utc)
         return {
-            "users": [
-                {
-                    "id": u.id,
-                    "name": u.name,
-                    "role": u.role,
-                    "status": u.status,
-                    "key_gen": u.key_gen,
-                    "created_at": u.created_at.isoformat() + "Z",
-                }
-                for u in users
-            ],
-            "invitations": [
-                {
-                    "id": i.id,
-                    "name": i.name,
-                    "role": i.role,
-                    "status": "expired" if i.expires_at < now else i.status,
-                    "expires_at": i.expires_at.isoformat() + "Z",
-                }
-                for i in invitations
-            ],
+            "users": [user_to_dict(u) for u in users],
+            "invitations": [invitation_to_dict(i, now) for i in invitations],
         }
 
     def invite(
         self, device: Device, *, name: str, role: str, ttl: str,
         redeem_hash: str, sealed_ak: str,
     ) -> dict:
+        now = datetime.now(timezone.utc)
         account = self._account()
         if account.rotation_new_gen is not None:
             # A sealed AK from mid-rotation could go stale before redemption.
@@ -116,7 +92,6 @@ class UserService:
         if self.user_repo.get_by_account_and_name(account.id, name):
             raise UserExistsError(name)
 
-        now = datetime.now(timezone.utc)
         invitation = Invitation(
             account_id=account.id,
             name=name,
@@ -126,7 +101,7 @@ class UserService:
             key_gen=account.current_key_gen,
             status="pending",
             created_by=actor.id,
-            expires_at=now + _parse_ttl(ttl),
+            expires_at=now + parse_ttl(ttl),
             created_at=now,
         )
         self.invitation_repo.create(invitation)
@@ -138,31 +113,18 @@ class UserService:
         )
         return {
             "invitation_id": invitation.id,
-            "expires_at": invitation.expires_at.isoformat() + "Z",
+            "expires_at": iso(invitation.expires_at),
         }
-
-    def _valid_invitation(self, invitation_id: str, redeem_secret: str) -> Invitation:
-        invitation = self.invitation_repo.get_by_id(invitation_id)
-        if invitation is None:
-            raise InvitationInvalidError()
-        if invitation.status not in ("pending", "redeeming"):
-            raise InvitationInvalidError()
-        if invitation.expires_at < datetime.now(timezone.utc):
-            raise InvitationInvalidError()
-        if sha256_hash(redeem_secret) != invitation.redeem_hash:
-            raise InvitationInvalidError()
-        return invitation
 
     def redeem(self, invitation_id: str, redeem_secret: str) -> dict:
         """Step 1 (spec K.2): hand out the sealed AK."""
-        invitation = self._valid_invitation(invitation_id, redeem_secret)
+        now = datetime.now(timezone.utc)
+        invitation = check_invitation(
+            self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
+        )
 
         invitation.status = "redeeming"
-        # Redeeming state expires quickly so an abandoned step 2 self-heals.
-        invitation.expires_at = min(
-            invitation.expires_at,
-            datetime.now(timezone.utc) + REDEEM_GRACE,
-        )
+        invitation.expires_at = redeeming_expiry(invitation.expires_at, now)
         return {
             "sealed_ak": invitation.sealed_ak,
             "key_gen": invitation.key_gen,
@@ -172,13 +134,15 @@ class UserService:
 
     def complete(self, invitation_id: str, redeem_secret: str, device_name: str) -> dict:
         """Step 2 (spec K.2): create the user + first device, burn the invite."""
-        invitation = self._valid_invitation(invitation_id, redeem_secret)
+        now = datetime.now(timezone.utc)
+        invitation = check_invitation(
+            self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
+        )
         account = self._account()
 
         if self.user_repo.get_by_account_and_name(account.id, invitation.name):
             raise UserExistsError(invitation.name)
 
-        now = datetime.now(timezone.utc)
         user = User(
             account_id=account.id,
             name=invitation.name,
@@ -216,28 +180,17 @@ class UserService:
             "device_id": device.id,
             "device_token": raw_token,
             "refresh_token": raw_refresh,
-            "expires_at": device.token_expires_at.isoformat() + "Z",
+            "expires_at": iso(device.token_expires_at),
         }
 
-    def _other_active_owner_exists(self, account_id: str, user_id: str) -> bool:
-        return any(
-            u.role == "owner" and u.status == "active" and u.id != user_id
-            for u in self.user_repo.list_by_account(account_id)
-        )
-
     def change_role(self, device: Device, user_id: str, role: str) -> dict:
+        now = datetime.now(timezone.utc)
         account = self._account()
         target = self.user_repo.get_by_id(user_id)
         if target is None or target.account_id != account.id:
             raise UserNotFoundError()
-        if (
-            target.role == "owner"
-            and role != "owner"
-            and not self._other_active_owner_exists(account.id, target.id)
-        ):
-            raise LastOwnerError()
+        check_not_last_owner(target, self.user_repo.list_by_account(account.id), role)
         target.role = role
-        now = datetime.now(timezone.utc)
         self.audit_repo.log(
             AuditAction.USER_ROLE_CHANGED, account.id, device.id,
             created_at=now, meta=f'{{"name": "{target.name}", "role": "{role}"}}',
@@ -247,24 +200,20 @@ class UserService:
     def remove_user(self, device: Device, user_id: str) -> dict:
         """Offboarding (spec K.5 / Phase 5): revoke devices.
         The caller is told to rotate the key — removal alone is not enough."""
+        now = datetime.now(timezone.utc)
         account = self._account()
         target = self.user_repo.get_by_id(user_id)
         if target is None or target.account_id != account.id:
             raise UserNotFoundError()
-        if target.role == "owner" and not self._other_active_owner_exists(
-            account.id, target.id
-        ):
-            raise LastOwnerError()
+        check_not_last_owner(target, self.user_repo.list_by_account(account.id))
 
-        now = datetime.now(timezone.utc)
         target.status = "removed"
         target.removed_at = now
 
-        revoked = 0
-        for dev in self.device_repo.list_by_account(account.id):
-            if dev.user_id == target.id and dev.revoked_at is None:
-                dev.revoked_at = now
-                revoked += 1
+        to_revoke = devices_to_revoke(self.device_repo.list_by_account(account.id), target.id)
+        for dev in to_revoke:
+            dev.revoked_at = now
+        revoked = len(to_revoke)
 
         self.audit_repo.log(
             AuditAction.USER_REMOVED, account.id, device.id,

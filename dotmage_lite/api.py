@@ -6,12 +6,8 @@ apply the same role/scope guards as the FastAPI dependencies, call the service.
 
 from __future__ import annotations
 
-from dotmage_lite.auth import (
-    check_device_scope,
-    require_device_token,
-    require_editor,
-    require_owner,
-)
+from dotmage_lite.auth import require_device_token, require_editor, require_owner
+from dotmage_lite.calculations import check_device_scope
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.models import Device
 from dotmage_lite.repositories import DeviceRepository, UserRepository

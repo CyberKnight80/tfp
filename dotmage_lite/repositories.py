@@ -159,13 +159,6 @@ class UserRepository:
         users = [u for u in self.db.users.values() if u.account_id == account_id]
         return sorted(users, key=lambda u: u.created_at)
 
-    def owner_of(self, account_id: str) -> User | None:
-        """The first active owner — target for legacy (pre-team) writes."""
-        for user in self.list_by_account(account_id):
-            if user.role == "owner" and user.status == "active":
-                return user
-        return None
-
     def create(self, user: User) -> User:
         self.db.users[user.id] = user
         return user
@@ -225,22 +218,9 @@ class AuditRepository:
         self.db.audit_log[entry.id] = entry
         return entry
 
-    def list_for_account(
-        self,
-        account_id: str,
-        *,
-        app_name: str | None = None,
-        env_name: str | None = None,
-        limit: int = 100,
-    ) -> list[AuditLog]:
-        events = [e for e in self.db.audit_log.values() if e.account_id == account_id]
-        if app_name is not None:
-            events = [e for e in events if e.app_name == app_name]
-        if env_name is not None:
-            events = [e for e in events if e.env_name == env_name]
-        # dict keeps insertion order; newest first like ORDER BY created_at DESC
-        events.reverse()
-        return events[:limit]
+    def list_for_account(self, account_id: str) -> list[AuditLog]:
+        """All events of the account in insertion (= chronological) order."""
+        return [e for e in self.db.audit_log.values() if e.account_id == account_id]
 
     def user_names(self, account_id: str) -> dict[str, str]:
         return {

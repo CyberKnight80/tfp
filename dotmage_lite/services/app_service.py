@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from dotmage_lite.audit import AuditAction
+from dotmage_lite.calculations import app_to_dict, env_to_dict
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     AppExistsError,
@@ -36,27 +37,9 @@ class AppService:
 
     def list_apps(self, device: Device) -> dict:
         apps = self.app_repo.list_by_account(device.account_id)
-        result = []
-        for a in apps:
-            envs = self.env_repo.list_by_app(a.id)
-            result.append({
-                "id": a.id,
-                "name": a.name,
-                "created_at": a.created_at.isoformat() + "Z",
-                "updated_at": a.updated_at.isoformat() + "Z",
-                "environments": [
-                    {
-                        "id": e.id,
-                        "name": e.name,
-                        "latest_rev": e.latest_rev,
-                        "protected": e.protected,
-                        "created_at": e.created_at.isoformat() + "Z",
-                        "updated_at": e.updated_at.isoformat() + "Z",
-                    }
-                    for e in envs
-                ],
-            })
-        return {"apps": result}
+        return {
+            "apps": [app_to_dict(a, self.env_repo.list_by_app(a.id)) for a in apps]
+        }
 
     def create_app(self, device: Device, name: str) -> dict:
         existing = self.app_repo.get_by_account_and_name(device.account_id, name)
@@ -77,12 +60,7 @@ class AppService:
             app_name=name, created_at=now,
         )
 
-        return {
-            "id": app.id,
-            "name": app.name,
-            "created_at": app.created_at.isoformat() + "Z",
-            "updated_at": app.updated_at.isoformat() + "Z",
-        }
+        return app_to_dict(app)
 
     def list_envs(self, device: Device, app_name: str) -> dict:
         app = self.app_repo.get_by_account_and_name(device.account_id, app_name)
@@ -90,19 +68,7 @@ class AppService:
             raise AppNotFoundError(app_name)
 
         envs = self.env_repo.list_by_app(app.id)
-        return {
-            "environments": [
-                {
-                    "id": e.id,
-                    "name": e.name,
-                    "latest_rev": e.latest_rev,
-                    "protected": e.protected,
-                    "created_at": e.created_at.isoformat() + "Z",
-                    "updated_at": e.updated_at.isoformat() + "Z",
-                }
-                for e in envs
-            ]
-        }
+        return {"environments": [env_to_dict(e) for e in envs]}
 
     def create_env(self, device: Device, app_name: str, env_name: str) -> dict:
         # No copy_from here: the server must never copy blobs between
@@ -130,14 +96,7 @@ class AppService:
             app_name=app_name, env_name=env_name, created_at=now,
         )
 
-        return {
-            "id": env.id,
-            "name": env.name,
-            "latest_rev": env.latest_rev,
-            "protected": env.protected,
-            "created_at": env.created_at.isoformat() + "Z",
-            "updated_at": env.updated_at.isoformat() + "Z",
-        }
+        return env_to_dict(env)
 
     def delete_app(self, device: Device, name: str) -> dict:
         app = self.app_repo.get_by_account_and_name(device.account_id, name)

@@ -1,0 +1,199 @@
+"""Unit tests for calculations: no database, no clock, no setUp — just inputs and outputs."""
+
+from __future__ import annotations
+
+import unittest
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
+from dotmage_lite import calculations as calc
+from dotmage_lite.exceptions import (
+    BadRevisionError,
+    DeviceRevokedError,
+    DeviceScopeError,
+    InvitationInvalidError,
+    LastOwnerError,
+    RevisionConflictError,
+    RevisionNotFoundError,
+    RotationConflictError,
+    RotationIncompleteError,
+    RotationInProgressError,
+    RotationNotActiveError,
+    TokenExpiredError,
+)
+from dotmage_lite.models import Account, AuditLog, Device, Invitation, User
+from dotmage_lite.tokens import sha256_hash
+
+NOW = datetime(2026, 10, 26, 12, 0, tzinfo=timezone.utc)
+
+
+def device(**kw) -> Device:
+    base = dict(account_id="acc", name="d", token_hash="h", token_expires_at=NOW + timedelta(days=1))
+    return Device(**{**base, **kw})
+
+
+def user(name: str, role: str = "editor", status: str = "active") -> User:
+    return User(account_id="acc", name=name, role=role, status=status, id=name)
+
+
+class RevisionCalculationsTest(unittest.TestCase):
+    def test_next_rev_number(self):
+        self.assertEqual(calc.next_rev_number(0, 0), 1)
+        self.assertEqual(calc.next_rev_number(4, 4), 5)
+        with self.assertRaises(RevisionConflictError):
+            calc.next_rev_number(4, 3)
+
+    def test_stored_parent_rev(self):
+        self.assertIsNone(calc.stored_parent_rev(0))
+        self.assertEqual(calc.stored_parent_rev(3), 3)
+
+    def test_resolve_rev_number(self):
+        self.assertEqual(calc.resolve_rev_number("last", 7), 7)
+        self.assertEqual(calc.resolve_rev_number("2", 7), 2)
+        with self.assertRaises(BadRevisionError):
+            calc.resolve_rev_number("head", 7)
+        with self.assertRaises(RevisionNotFoundError):
+            calc.resolve_rev_number("last", 0)
+
+    def test_writable_key_gen(self):
+        account = Account(bootstrap_secret_hash="x", current_key_gen=3)
+        self.assertEqual(calc.writable_key_gen(account), 3)
+        self.assertEqual(calc.writable_key_gen(None), 1)
+        rotating = Account(bootstrap_secret_hash="x", current_key_gen=3, rotation_new_gen=4)
+        with self.assertRaises(RotationInProgressError):
+            calc.writable_key_gen(rotating)
+
+
+class TtlTest(unittest.TestCase):
+    def test_parse_ttl_variants(self):
+        self.assertEqual(calc.parse_ttl_seconds("90"), 90)
+        self.assertEqual(calc.parse_ttl_seconds("2 h"), 7200)
+        self.assertEqual(calc.parse_ttl("1d"), timedelta(days=1))
+        self.assertEqual(calc.parse_ttl("15M"), timedelta(minutes=15))
+
+
+class DeviceCalculationsTest(unittest.TestCase):
+    def test_check_device_usable(self):
+        calc.check_device_usable(device(), NOW)
+        with self.assertRaises(TokenExpiredError):
+            calc.check_device_usable(device(token_expires_at=NOW - timedelta(seconds=1)), NOW)
+        with self.assertRaises(DeviceRevokedError):
+            calc.check_device_usable(device(revoked_at=NOW), NOW)
+
+    def test_check_device_scope(self):
+        ci = device(allowed_app="shop", allowed_env="prod")
+        calc.check_device_scope(ci, "shop", "prod")
+        calc.check_device_scope(device(), "anything", "else")
+        with self.assertRaises(DeviceScopeError):
+            calc.check_device_scope(ci, "shop", "dev")
+        with self.assertRaises(DeviceScopeError):
+            calc.check_device_scope(ci, "blog", "prod")
+
+    def test_devices_to_revoke(self):
+        mine = device(user_id="bob")
+        revoked = device(user_id="bob", revoked_at=NOW)
+        other = device(user_id="alice")
+        self.assertEqual(calc.devices_to_revoke([mine, revoked, other], "bob"), [mine])
+
+
+class TeamCalculationsTest(unittest.TestCase):
+    def invitation(self, **kw) -> Invitation:
+        base = dict(account_id="acc", name="bob", redeem_hash=sha256_hash("s3cret"),
+                    expires_at=NOW + timedelta(hours=1))
+        return Invitation(**{**base, **kw})
+
+    def test_check_invitation(self):
+        inv = self.invitation()
+        self.assertIs(calc.check_invitation(inv, "s3cret", NOW), inv)
+        for bad in (
+            None,
+            self.invitation(status="used"),
+            self.invitation(expires_at=NOW - timedelta(seconds=1)),
+        ):
+            with self.assertRaises(InvitationInvalidError):
+                calc.check_invitation(bad, "s3cret", NOW)
+        with self.assertRaises(InvitationInvalidError):
+            calc.check_invitation(inv, "wrong", NOW)
+
+    def test_invitation_expiry_is_testable_with_explicit_now(self):
+        inv = self.invitation()
+        later = NOW + timedelta(hours=2)
+        self.assertEqual(calc.invitation_status(inv, NOW), "pending")
+        self.assertEqual(calc.invitation_status(inv, later), "expired")
+        with self.assertRaises(InvitationInvalidError):
+            calc.check_invitation(inv, "s3cret", later)
+
+    def test_redeeming_expiry(self):
+        self.assertEqual(calc.redeeming_expiry(NOW + timedelta(days=1), NOW), NOW + calc.REDEEM_GRACE)
+        soon = NOW + timedelta(minutes=5)
+        self.assertEqual(calc.redeeming_expiry(soon, NOW), soon)
+
+    def test_last_owner_rules(self):
+        alice, bob = user("alice", "owner"), user("bob", "editor")
+        with self.assertRaises(LastOwnerError):
+            calc.check_not_last_owner(alice, [alice, bob], "editor")
+        with self.assertRaises(LastOwnerError):
+            calc.check_not_last_owner(alice, [alice, bob])
+        calc.check_not_last_owner(alice, [alice, bob], "owner")
+        calc.check_not_last_owner(bob, [alice, bob])
+        carol = user("carol", "owner")
+        calc.check_not_last_owner(alice, [alice, bob, carol], "viewer")
+        gone = user("carol", "owner", status="removed")
+        with self.assertRaises(LastOwnerError):
+            calc.check_not_last_owner(alice, [alice, gone])
+
+    def test_owner_of(self):
+        self.assertIsNone(calc.owner_of([user("bob")]))
+        alice = user("alice", "owner")
+        self.assertIs(calc.owner_of([user("bob"), alice]), alice)
+
+
+class RotationCalculationsTest(unittest.TestCase):
+    def test_begin(self):
+        idle = Account(bootstrap_secret_hash="x", current_key_gen=1)
+        self.assertFalse(calc.check_rotation_begin(idle, 2))
+        with self.assertRaises(RotationConflictError):
+            calc.check_rotation_begin(idle, 3)
+        running = replace(idle, rotation_new_gen=2)
+        self.assertTrue(calc.check_rotation_begin(running, 2))
+        with self.assertRaises(RotationConflictError):
+            calc.check_rotation_begin(running, 5)
+
+    def test_blob_and_complete(self):
+        idle = Account(bootstrap_secret_hash="x", current_key_gen=1)
+        running = replace(idle, rotation_new_gen=2)
+        with self.assertRaises(RotationNotActiveError):
+            calc.check_rotation_blob(idle, 2)
+        with self.assertRaises(RotationConflictError):
+            calc.check_rotation_blob(running, 3)
+        calc.check_rotation_blob(running, 2)
+        with self.assertRaises(RotationIncompleteError):
+            calc.check_rotation_complete(running, 1)
+        self.assertEqual(calc.check_rotation_complete(running, 0), 2)
+
+
+class AuditAndClientCalculationsTest(unittest.TestCase):
+    def test_filter_events(self):
+        events = [
+            AuditLog(account_id="acc", action="push", app_name="shop", env_name="prod"),
+            AuditLog(account_id="acc", action="push", app_name="shop", env_name="dev"),
+            AuditLog(account_id="acc", action="app.created", app_name="blog"),
+        ]
+        self.assertEqual(calc.filter_events(events), events[::-1])
+        self.assertEqual(calc.filter_events(events, app_name="shop"), [events[1], events[0]])
+        self.assertEqual(calc.filter_events(events, env_name="prod"), [events[0]])
+        self.assertEqual(calc.filter_events(events, limit=1), [events[2]])
+
+    def test_merge_and_unset_do_not_mutate(self):
+        current = {"A": "1", "B": "2"}
+        self.assertEqual(calc.merge_env(current, {"B": "3"}), {"A": "1", "B": "3"})
+        self.assertEqual(calc.without_keys(current, ["A", "Z"]), {"B": "2"})
+        self.assertEqual(current, {"A": "1", "B": "2"})
+
+    def test_iso(self):
+        self.assertIsNone(calc.iso(None))
+        self.assertEqual(calc.iso(datetime(2026, 1, 2, 3, 4, 5)), "2026-01-02T03:04:05Z")
+
+
+if __name__ == "__main__":
+    unittest.main()
