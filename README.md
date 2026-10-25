@@ -38,6 +38,7 @@
 ```bash
 python -m dotmage_lite                    # интерактивная консоль
 python -m dotmage_lite < demo/session.txt # демо-сценарий
+python -m unittest discover -s tests      # тесты
 ```
 
 ## Предметная область
