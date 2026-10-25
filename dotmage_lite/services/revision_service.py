@@ -15,8 +15,7 @@ from dotmage_lite.calculations import (
     writable_key_gen,
 )
 from dotmage_lite.constructors import audit_event, pushed_revision, rollback_revision
-from dotmage_lite.exceptions import AppOrEnvNotFoundError, RevisionNotFoundError
-from dotmage_lite.models import Account, Actor, App, Environment
+from dotmage_lite.models import Actor, App, Environment, Revision
 from dotmage_lite.repositories import (
     AccountRepository,
     AppRepository,
@@ -24,36 +23,37 @@ from dotmage_lite.repositories import (
     EnvironmentRepository,
     RevisionRepository,
 )
+from dotmage_lite.services.common import find_revision, resolve_env
 
 
 class RevisionService:
     def __init__(
         self,
-        app_repo: AppRepository,
-        env_repo: EnvironmentRepository,
-        revision_repo: RevisionRepository,
-        audit_repo: AuditRepository,
-        account_repo: AccountRepository,
+        accounts: AccountRepository,
+        apps: AppRepository,
+        envs: EnvironmentRepository,
+        revisions: RevisionRepository,
+        audit: AuditRepository,
     ) -> None:
-        self.app_repo = app_repo
-        self.env_repo = env_repo
-        self.revision_repo = revision_repo
-        self.audit_repo = audit_repo
-        self.account_repo = account_repo
+        self.accounts = accounts
+        self.apps = apps
+        self.envs = envs
+        self.revisions = revisions
+        self.audit = audit
 
-    def _account(self) -> Account | None:
-        return self.account_repo.get_account()
-
-    def _resolve_env(
-        self, account_id: str, app_name: str, env_name: str
-    ) -> tuple[App, Environment]:
-        app = self.app_repo.get_by_account_and_name(account_id, app_name)
-        if app is None:
-            raise AppOrEnvNotFoundError()
-        env = self.env_repo.get_by_app_and_name(app.id, env_name)
-        if env is None:
-            raise AppOrEnvNotFoundError()
-        return app, env
+    def _append(
+        self, app: App, env: Environment, rev: Revision, actor: Actor, action: str, now: datetime,
+    ) -> Revision:
+        """Shared tail of push and rollback: store the revision, move the
+        environment head, touch the app, write the audit event."""
+        self.revisions.save(rev)
+        self.envs.save(with_latest_rev(env, rev.rev_number, now))
+        self.apps.save(touched(app, now))
+        self.audit.save(audit_event(
+            action, actor, now=now,
+            app_name=app.name, env_name=env.name, rev_number=rev.rev_number,
+        ))
+        return rev
 
     def push(
         self,
@@ -66,28 +66,13 @@ class RevisionService:
         parent_rev: int,
         now: datetime,
     ) -> dict:
-        current_gen = writable_key_gen(self._account())
-        app = self.app_repo.get_by_account_and_name(actor.account_id, app_name)
-        if app is None:
-            raise AppOrEnvNotFoundError()
-        environment = self.env_repo.get_by_app_and_name(app.id, env_name)
-        if environment is None:
-            raise AppOrEnvNotFoundError()
-
+        key_gen = writable_key_gen(self.accounts.get_account())
+        app, env = resolve_env(self.apps, self.envs, actor.account_id, app_name, env_name)
         rev = pushed_revision(
-            environment, actor,
-            blob=blob, content_hash=content_hash, parent_rev=parent_rev,
-            key_gen=current_gen, now=now,
+            env, actor,
+            blob=blob, content_hash=content_hash, parent_rev=parent_rev, key_gen=key_gen, now=now,
         )
-        self.revision_repo.create(rev)
-        self.env_repo.save(with_latest_rev(environment, rev.rev_number, now))
-        self.app_repo.save(touched(app, now))
-
-        self.audit_repo.add(audit_event(
-            AuditAction.PUSH, actor, now=now,
-            app_name=app_name, env_name=env_name, rev_number=rev.rev_number,
-        ))
-
+        self._append(app, env, rev, actor, AuditAction.PUSH, now)
         return {
             "rev_number": rev.rev_number,
             "created_at": iso(now),
@@ -97,45 +82,29 @@ class RevisionService:
     def get_revision(
         self, actor: Actor, app_name: str, env_name: str, rev: str, *, now: datetime
     ) -> dict:
-        _app, environment = self._resolve_env(actor.account_id, app_name, env_name)
+        _app, env = resolve_env(self.apps, self.envs, actor.account_id, app_name, env_name)
+        revision = find_revision(self.revisions, env, resolve_rev_number(rev, env.latest_rev))
 
-        rev_number = resolve_rev_number(rev, environment.latest_rev)
-        revision = self.revision_repo.get_by_env_and_number(environment.id, rev_number)
-        if revision is None:
-            raise RevisionNotFoundError(rev_number)
-
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.PULL, actor, now=now,
-            app_name=app_name, env_name=env_name, rev_number=rev_number,
+            app_name=app_name, env_name=env_name, rev_number=revision.rev_number,
         ))
-
         return revision_to_dict(revision)
 
     def list_revisions(self, actor: Actor, app_name: str, env_name: str) -> dict:
-        _app, environment = self._resolve_env(actor.account_id, app_name, env_name)
-        revisions = self.revision_repo.list_by_env(environment.id)
-        return {"revisions": [revision_meta_to_dict(r) for r in revisions]}
+        _app, env = resolve_env(self.apps, self.envs, actor.account_id, app_name, env_name)
+        newest_first = reversed(self.revisions.filter(environment_id=env.id, order_by="rev_number"))
+        return {"revisions": [revision_meta_to_dict(r) for r in newest_first]}
 
     def rollback(
         self, actor: Actor, app_name: str, env_name: str, to_rev: int, *, now: datetime
     ) -> dict:
-        writable_key_gen(self._account())
-        app, environment = self._resolve_env(actor.account_id, app_name, env_name)
+        writable_key_gen(self.accounts.get_account())
+        app, env = resolve_env(self.apps, self.envs, actor.account_id, app_name, env_name)
+        source = find_revision(self.revisions, env, to_rev)
 
-        source = self.revision_repo.get_by_env_and_number(environment.id, to_rev)
-        if source is None:
-            raise RevisionNotFoundError(to_rev)
-
-        rev = rollback_revision(environment, source, actor, now=now)
-        self.revision_repo.create(rev)
-        self.env_repo.save(with_latest_rev(environment, rev.rev_number, now))
-        self.app_repo.save(touched(app, now))
-
-        self.audit_repo.add(audit_event(
-            AuditAction.ROLLBACK, actor, now=now,
-            app_name=app_name, env_name=env_name, rev_number=rev.rev_number,
-        ))
-
+        rev = rollback_revision(env, source, actor, now=now)
+        self._append(app, env, rev, actor, AuditAction.ROLLBACK, now)
         return {
             "rev_number": rev.rev_number,
             "copied_from": to_rev,

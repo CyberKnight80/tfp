@@ -8,8 +8,8 @@ from dotmage_lite.repositories import AuditRepository
 
 
 class AuditService:
-    def __init__(self, audit_repo: AuditRepository) -> None:
-        self.audit_repo = audit_repo
+    def __init__(self, audit: AuditRepository) -> None:
+        self.audit = audit
 
     def list_events(
         self,
@@ -20,10 +20,10 @@ class AuditService:
         limit: int = 100,
     ) -> dict:
         events = filter_events(
-            self.audit_repo.list_for_account(actor.account_id),
+            self.audit.filter(account_id=actor.account_id),
             app_name=app_name,
             env_name=env_name,
             limit=limit,
         )
-        names = self.audit_repo.user_names(actor.account_id)
+        names = self.audit.user_names(actor.account_id)
         return {"events": [event_to_dict(e, names) for e in events]}

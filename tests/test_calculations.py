@@ -13,8 +13,10 @@ from dotmage_lite.exceptions import (
     DeviceScopeError,
     InvitationInvalidError,
     LastOwnerError,
+    NotAnOwnerError,
     RevisionConflictError,
     RevisionNotFoundError,
+    RoleForbiddenError,
     RotationConflictError,
     RotationIncompleteError,
     RotationInProgressError,
@@ -66,11 +68,44 @@ class RevisionCalculationsTest(unittest.TestCase):
 
 
 class TtlTest(unittest.TestCase):
-    def test_parse_ttl_variants(self):
-        self.assertEqual(calc.parse_ttl_seconds("90"), 90)
-        self.assertEqual(calc.parse_ttl_seconds("2 h"), 7200)
+    def test_one_parse_ttl_accepts_both_old_formats(self):
+        # formats of the former device_service._parse_ttl (seconds, regex)
+        self.assertEqual(calc.parse_ttl("90"), timedelta(seconds=90))
+        self.assertEqual(calc.parse_ttl("2 h"), timedelta(hours=2))
+        # formats of the former user_service._parse_ttl (timedelta, endswith)
         self.assertEqual(calc.parse_ttl("1d"), timedelta(days=1))
         self.assertEqual(calc.parse_ttl("15M"), timedelta(minutes=15))
+        with self.assertRaises(ValueError):
+            calc.parse_ttl("soon")
+
+
+class GenericHelpersTest(unittest.TestCase):
+    def test_required(self):
+        self.assertEqual(calc.required(0, KeyError()), 0)
+        with self.assertRaises(KeyError):
+            calc.required(None, KeyError())
+
+    def test_find_and_filter_where(self):
+        people = [user("bob"), user("alice", "owner"), user("carol", "owner", status="removed")]
+        self.assertEqual(calc.find_where(people, role="owner").name, "alice")
+        self.assertIsNone(calc.find_where(people, role="viewer"))
+        owners = calc.filter_where(people, role="owner", order_by="name")
+        self.assertEqual([u.name for u in owners], ["alice", "carol"])
+
+    def test_acting_user_falls_back_to_owner(self):
+        alice, bob = user("alice", "owner"), user("bob")
+        self.assertIs(calc.acting_user("bob", [alice, bob]), bob)
+        self.assertIs(calc.acting_user(None, [alice, bob]), alice)
+        self.assertIs(calc.acting_user("ghost", [alice, bob]), alice)
+
+    def test_check_role(self):
+        calc.check_role(user("a", "owner"), "owner")
+        calc.check_role(user("e", "editor"), "editor")
+        calc.check_role(None, "owner")
+        with self.assertRaises(RoleForbiddenError):
+            calc.check_role(user("v", "viewer"), "editor")
+        with self.assertRaises(NotAnOwnerError):
+            calc.check_role(user("e", "editor"), "owner")
 
 
 class DeviceCalculationsTest(unittest.TestCase):

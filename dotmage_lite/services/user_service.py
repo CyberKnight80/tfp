@@ -4,18 +4,21 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import datetime, timedelta
+from functools import partial
 
 from dotmage_lite.audit import AuditAction
 from dotmage_lite.calculations import (
+    acting_user,
     check_invitation,
     check_not_last_owner,
     devices_to_revoke,
     invitation_to_dict,
+    is_pending,
     iso,
-    owner_of,
     parse_ttl,
     redeeming,
     removed,
+    required,
     revoked,
     used,
     user_to_dict,
@@ -29,55 +32,49 @@ from dotmage_lite.exceptions import (
     UserExistsError,
     UserNotFoundError,
 )
-from dotmage_lite.models import Account, Actor, User
-from dotmage_lite.repositories import (
-    AccountRepository,
-    AuditRepository,
-    DeviceRepository,
-    InvitationRepository,
-    UserRepository,
-)
+from dotmage_lite.models import Account, Actor, Device, Invitation, User
+from dotmage_lite.repositories import AccountRepository, AuditRepository, Repository
+from dotmage_lite.services.common import issue_device
 from dotmage_lite.tokens import TokenGenerator
 
 
 class UserService:
     def __init__(
         self,
-        account_repo: AccountRepository,
-        user_repo: UserRepository,
-        invitation_repo: InvitationRepository,
-        device_repo: DeviceRepository,
-        audit_repo: AuditRepository,
+        accounts: AccountRepository,
+        users: Repository[User],
+        invitations: Repository[Invitation],
+        devices: Repository[Device],
+        audit: AuditRepository,
         tokens: TokenGenerator,
         token_ttl: timedelta,
     ) -> None:
-        self.account_repo = account_repo
-        self.user_repo = user_repo
-        self.invitation_repo = invitation_repo
-        self.device_repo = device_repo
-        self.audit_repo = audit_repo
+        self.accounts = accounts
+        self.users = users
+        self.invitations = invitations
+        self.devices = devices
+        self.audit = audit
         self.tokens = tokens
         self.token_ttl = token_ttl
 
     def _account(self) -> Account:
-        account = self.account_repo.get_account()
-        if account is None:
-            raise AccountNotFoundError()
-        return account
+        return required(self.accounts.get_account(), AccountNotFoundError())
 
-    def _acting_user(self, actor: Actor) -> User | None:
-        user = self.user_repo.get_by_id(actor.user_id) if actor.user_id else None
-        if user is None:
-            user = owner_of(self.user_repo.list_by_account(actor.account_id))
-        return user
+    def _team(self, account_id: str) -> list[User]:
+        return self.users.filter(account_id=account_id, order_by="created_at")
+
+    def _member(self, account: Account, user_id: str) -> User:
+        return required(self.users.find(id=user_id, account_id=account.id), UserNotFoundError())
+
+    def _invitation(self, invitation_id: str, redeem_secret: str, now: datetime) -> Invitation:
+        return check_invitation(self.invitations.get(invitation_id), redeem_secret, now)
 
     def list_users(self, actor: Actor, *, now: datetime) -> dict:
         account = self._account()
-        users = self.user_repo.list_by_account(account.id)
-        invitations = self.invitation_repo.list_pending(account.id)
+        invitations = self.invitations.filter(account_id=account.id, order_by="created_at")
         return {
-            "users": [user_to_dict(u) for u in users],
-            "invitations": [invitation_to_dict(i, now) for i in invitations],
+            "users": [user_to_dict(u) for u in self._team(account.id)],
+            "invitations": [invitation_to_dict(i, now) for i in invitations if is_pending(i)],
         }
 
     def invite(
@@ -89,20 +86,19 @@ class UserService:
             # A sealed AK from mid-rotation could go stale before redemption.
             raise RotationInProgressError()
 
-        inviter = self._acting_user(actor)
+        inviter = acting_user(actor.user_id, self._team(account.id))
         if inviter is None or inviter.role != "owner":
             raise NotAnOwnerError()
 
-        if self.user_repo.get_by_account_and_name(account.id, name):
+        if self.users.find(account_id=account.id, name=name) is not None:
             raise UserExistsError(name)
 
-        invitation = new_invitation(
+        invitation = self.invitations.save(new_invitation(
             account, inviter, name=name, role=role, redeem_hash=redeem_hash,
             sealed_ak=sealed_ak, ttl=parse_ttl(ttl), now=now,
-        )
-        self.invitation_repo.create(invitation)
+        ))
 
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.USER_INVITED, replace(actor, user_id=inviter.id), now=now,
             meta={"name": name, "role": role},
         ))
@@ -113,11 +109,9 @@ class UserService:
 
     def redeem(self, invitation_id: str, redeem_secret: str, *, now: datetime) -> dict:
         """Step 1 (spec K.2): hand out the sealed AK."""
-        invitation = check_invitation(
-            self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
+        invitation = self.invitations.save(
+            redeeming(self._invitation(invitation_id, redeem_secret, now), now)
         )
-
-        invitation = self.invitation_repo.save(redeeming(invitation, now))
         return {
             "sealed_ak": invitation.sealed_ak,
             "key_gen": invitation.key_gen,
@@ -129,34 +123,26 @@ class UserService:
         self, invitation_id: str, redeem_secret: str, device_name: str, *, now: datetime
     ) -> dict:
         """Step 2 (spec K.2): create the user + first device, burn the invite."""
-        invitation = check_invitation(
-            self.invitation_repo.get_by_id(invitation_id), redeem_secret, now
-        )
+        invitation = self._invitation(invitation_id, redeem_secret, now)
         account = self._account()
 
-        if self.user_repo.get_by_account_and_name(account.id, invitation.name):
+        if self.users.find(account_id=account.id, name=invitation.name) is not None:
             raise UserExistsError(invitation.name)
 
-        user = new_user(
+        user = self.users.save(new_user(
             account.id, invitation.name, invitation.role, key_gen=invitation.key_gen, now=now,
+        ))
+        device, raw_token, raw_refresh = issue_device(
+            self.tokens, self.devices,
+            partial(new_device, account.id, device_name,
+                    expires_at=now + self.token_ttl, user_id=user.id, now=now),
         )
-        self.user_repo.create(user)
+        self.invitations.save(used(invitation))
 
-        raw_token, token_hash = self.tokens.device()
-        raw_refresh, refresh_hash = self.tokens.refresh()
-        device = new_device(
-            account.id, device_name, token_hash=token_hash, refresh_hash=refresh_hash,
-            expires_at=now + self.token_ttl, user_id=user.id, now=now,
-        )
-        self.device_repo.create(device)
-
-        self.invitation_repo.save(used(invitation))
-
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.USER_JOINED, Actor(account.id, device.id, user.id), now=now,
             meta={"name": user.name, "role": user.role},
         ))
-
         return {
             "user_id": user.id,
             "device_id": device.id,
@@ -167,14 +153,12 @@ class UserService:
 
     def change_role(self, actor: Actor, user_id: str, role: str, *, now: datetime) -> dict:
         account = self._account()
-        target = self.user_repo.get_by_id(user_id)
-        if target is None or target.account_id != account.id:
-            raise UserNotFoundError()
-        check_not_last_owner(target, self.user_repo.list_by_account(account.id), role)
+        target = self._member(account, user_id)
+        check_not_last_owner(target, self._team(account.id), role)
 
-        updated = self.user_repo.save(with_role(target, role))
+        updated = self.users.save(with_role(target, role))
 
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.USER_ROLE_CHANGED, actor, now=now,
             meta={"name": updated.name, "role": role},
         ))
@@ -184,18 +168,15 @@ class UserService:
         """Offboarding (spec K.5 / Phase 5): revoke devices.
         The caller is told to rotate the key — removal alone is not enough."""
         account = self._account()
-        target = self.user_repo.get_by_id(user_id)
-        if target is None or target.account_id != account.id:
-            raise UserNotFoundError()
-        check_not_last_owner(target, self.user_repo.list_by_account(account.id))
+        target = self._member(account, user_id)
+        check_not_last_owner(target, self._team(account.id))
 
-        self.user_repo.save(removed(target, now))
-
-        to_revoke = devices_to_revoke(self.device_repo.list_by_account(account.id), target.id)
+        self.users.save(removed(target, now))
+        to_revoke = devices_to_revoke(self.devices.filter(account_id=account.id), target.id)
         for dev in to_revoke:
-            self.device_repo.save(revoked(dev, now))
+            self.devices.save(revoked(dev, now))
 
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.USER_REMOVED, actor, now=now,
             meta={"name": target.name, "devices_revoked": len(to_revoke)},
         ))

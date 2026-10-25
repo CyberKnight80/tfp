@@ -6,30 +6,28 @@ from datetime import datetime
 
 from dotmage_lite.audit import AuditAction
 from dotmage_lite.calculations import (
+    acting_user,
     check_rotation_begin,
     check_rotation_blob,
     check_rotation_complete,
-    owner_of,
     reencrypted,
+    required,
     rotation_completed,
     rotation_started,
     with_key_gen,
 )
 from dotmage_lite.constructors import audit_event
-from dotmage_lite.exceptions import (
-    AccountNotFoundError,
-    AppOrEnvNotFoundError,
-    RevisionNotFoundError,
-)
-from dotmage_lite.models import Account, Actor
+from dotmage_lite.exceptions import AccountNotFoundError
+from dotmage_lite.models import Account, Actor, User
 from dotmage_lite.repositories import (
     AccountRepository,
     AppRepository,
     AuditRepository,
     EnvironmentRepository,
+    Repository,
     RevisionRepository,
-    UserRepository,
 )
+from dotmage_lite.services.common import find_revision, resolve_env
 
 STALE_PAGE_LIMIT = 500
 
@@ -37,28 +35,25 @@ STALE_PAGE_LIMIT = 500
 class RotationService:
     def __init__(
         self,
-        account_repo: AccountRepository,
-        app_repo: AppRepository,
-        env_repo: EnvironmentRepository,
-        revision_repo: RevisionRepository,
-        audit_repo: AuditRepository,
-        user_repo: UserRepository,
+        accounts: AccountRepository,
+        apps: AppRepository,
+        envs: EnvironmentRepository,
+        revisions: RevisionRepository,
+        users: Repository[User],
+        audit: AuditRepository,
     ) -> None:
-        self.account_repo = account_repo
-        self.app_repo = app_repo
-        self.env_repo = env_repo
-        self.revision_repo = revision_repo
-        self.audit_repo = audit_repo
-        self.user_repo = user_repo
+        self.accounts = accounts
+        self.apps = apps
+        self.envs = envs
+        self.revisions = revisions
+        self.users = users
+        self.audit = audit
 
     def _account(self) -> Account:
-        account = self.account_repo.get_account()
-        if account is None:
-            raise AccountNotFoundError()
-        return account
+        return required(self.accounts.get_account(), AccountNotFoundError())
 
     def _stale_count(self, account_id: str, new_gen: int) -> int:
-        return len(self.revision_repo.list_stale(account_id, new_gen))
+        return len(self.revisions.list_stale(account_id, new_gen))
 
     def begin(self, actor: Actor, new_key_gen: int, *, now: datetime) -> dict:
         account = self._account()
@@ -69,10 +64,10 @@ class RotationService:
                 "stale_count": self._stale_count(account.id, new_key_gen),
             }
 
-        self.account_repo.save(rotation_started(account, new_key_gen))
+        self.accounts.save(rotation_started(account, new_key_gen))
         stale = self._stale_count(account.id, new_key_gen)
 
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.ROTATE_BEGIN, actor, now=now,
             meta={"new_gen": new_key_gen, "stale": stale},
         ))
@@ -86,7 +81,7 @@ class RotationService:
                 "current_key_gen": account.current_key_gen,
             }
         new_gen = account.rotation_new_gen
-        rows = self.revision_repo.list_stale(account.id, new_gen)
+        rows = self.revisions.list_stale(account.id, new_gen)
         return {
             "in_progress": True,
             "current_key_gen": account.current_key_gen,
@@ -106,19 +101,11 @@ class RotationService:
         account = self._account()
         check_rotation_blob(account, key_gen)
 
-        app = self.app_repo.get_by_account_and_name(account.id, app_name)
-        if app is None:
-            raise AppOrEnvNotFoundError()
-        env = self.env_repo.get_by_app_and_name(app.id, env_name)
-        if env is None:
-            raise AppOrEnvNotFoundError()
-        revision = self.revision_repo.get_by_env_and_number(env.id, rev)
-        if revision is None:
-            raise RevisionNotFoundError(rev)
+        _app, env = resolve_env(self.apps, self.envs, account.id, app_name, env_name)
+        revision = find_revision(self.revisions, env, rev)
+        self.revisions.save(reencrypted(revision, blob, key_gen))
 
-        self.revision_repo.save(reencrypted(revision, blob, key_gen))
-
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.ROTATE_BLOB, actor, now=now,
             app_name=app_name, env_name=env_name, rev_number=rev,
         ))
@@ -131,17 +118,15 @@ class RotationService:
             self._stale_count(account.id, account.rotation_new_gen or 0),
         )
 
-        # Cut over: the new generation becomes the account's live one.
-        self.account_repo.save(rotation_completed(account, new_gen))
-
-        # The rotator's user row cuts over with the account (spec K.0/L.1).
-        user = self.user_repo.get_by_id(actor.user_id) if actor.user_id else None
-        if user is None:
-            user = owner_of(self.user_repo.list_by_account(account.id))
+        # Cut over: the new generation becomes the account's live one, and
+        # the rotator's user row cuts over with it (spec K.0/L.1).
+        self.accounts.save(rotation_completed(account, new_gen))
+        team = self.users.filter(account_id=account.id, order_by="created_at")
+        user = acting_user(actor.user_id, team)
         if user is not None:
-            self.user_repo.save(with_key_gen(user, new_gen))
+            self.users.save(with_key_gen(user, new_gen))
 
-        self.audit_repo.add(audit_event(
+        self.audit.save(audit_event(
             AuditAction.ROTATE_COMPLETE, actor, now=now, meta={"new_gen": new_gen},
         ))
         return {"current_key_gen": new_gen}

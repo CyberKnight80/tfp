@@ -1,131 +1,92 @@
 """Repositories (ported from src/core/db/repository/*.py).
 
-Same public methods as the SQLAlchemy originals, but the queries walk the
-in-memory tables of `InMemoryDB` instead of issuing SQL. Entities are
-immutable, so `save()` is the only way to change one: it swaps the current
-value for a new one. The repositories are the single place where state changes.
+The eight SQLAlchemy repositories differed only in the table and in a handful
+of `get_by_x_and_y` / `list_by_x` queries. They are generalised into one
+`Repository[T]` over an in-memory table with criteria-based `find` / `filter`
+(both delegate to pure helpers in calculations.py). Only the queries that are
+genuinely special stay specialised: cascade deletes, the stale-revision join
+and the single-account lookup.
+
+Entities are immutable, so `save()` is the only way to change one: it swaps
+the current value for a new one. Repositories are the single place where
+state changes.
 """
 
 from __future__ import annotations
 
+from typing import Generic, TypeVar
+
+from dotmage_lite.calculations import filter_where, find_where
 from dotmage_lite.db import InMemoryDB
-from dotmage_lite.models import (
-    Account,
-    App,
-    AuditLog,
-    Device,
-    Environment,
-    Invitation,
-    Revision,
-    User,
-)
+from dotmage_lite.models import Account, App, AuditLog, Environment, Revision
+
+T = TypeVar("T")
 
 
-class AccountRepository:
-    def __init__(self, db: InMemoryDB) -> None:
-        self.db = db
+class Repository(Generic[T]):
+    def __init__(self, table: dict[str, T]) -> None:
+        self.table = table
 
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.accounts[entity.id] = entity
+    def get(self, entity_id: str | None) -> T | None:
+        return self.table.get(entity_id) if entity_id is not None else None
+
+    def find(self, **criteria) -> T | None:
+        return find_where(self.table.values(), **criteria)
+
+    def filter(self, *, order_by: str | None = None, **criteria) -> list[T]:
+        return filter_where(self.table.values(), order_by=order_by, **criteria)
+
+    def save(self, entity: T) -> T:
+        """Insert a new entity or replace the current value of an existing one."""
+        self.table[entity.id] = entity
         return entity
+
+    def remove(self, entity: T) -> None:
+        del self.table[entity.id]
+
+
+class AccountRepository(Repository[Account]):
+    def __init__(self, db: InMemoryDB) -> None:
+        super().__init__(db.accounts)
 
     def get_account(self) -> Account | None:
         # Single-tenant server: there is at most one account.
-        return next(iter(self.db.accounts.values()), None)
-
-    def create(self, account: Account) -> Account:
-        self.db.accounts[account.id] = account
-        return account
+        return next(iter(self.table.values()), None)
 
 
-class AppRepository:
+class EnvironmentRepository(Repository[Environment]):
     def __init__(self, db: InMemoryDB) -> None:
-        self.db = db
+        super().__init__(db.environments)
+        self.revisions = Repository[Revision](db.revisions)
 
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.apps[entity.id] = entity
-        return entity
-
-    def get_by_account_and_name(self, account_id: str, name: str) -> App | None:
-        for app in self.db.apps.values():
-            if app.account_id == account_id and app.name == name:
-                return app
-        return None
-
-    def list_by_account(self, account_id: str) -> list[App]:
-        apps = [a for a in self.db.apps.values() if a.account_id == account_id]
-        return sorted(apps, key=lambda a: a.name)
-
-    def create(self, app: App) -> App:
-        self.db.apps[app.id] = app
-        return app
-
-    def delete(self, app: App) -> None:
-        # cascade="all, delete-orphan": environments and their revisions go too.
-        for env in [e for e in self.db.environments.values() if e.app_id == app.id]:
-            EnvironmentRepository(self.db).delete(env)
-        del self.db.apps[app.id]
+    def remove(self, env: Environment) -> None:
+        # cascade="all, delete-orphan": revisions go with their environment.
+        for rev in self.revisions.filter(environment_id=env.id):
+            self.revisions.remove(rev)
+        super().remove(env)
 
 
-class EnvironmentRepository:
+class AppRepository(Repository[App]):
     def __init__(self, db: InMemoryDB) -> None:
-        self.db = db
+        super().__init__(db.apps)
+        self.envs = EnvironmentRepository(db)
 
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.environments[entity.id] = entity
-        return entity
-
-    def get_by_app_and_name(self, app_id: str, name: str) -> Environment | None:
-        for env in self.db.environments.values():
-            if env.app_id == app_id and env.name == name:
-                return env
-        return None
-
-    def list_by_app(self, app_id: str) -> list[Environment]:
-        envs = [e for e in self.db.environments.values() if e.app_id == app_id]
-        return sorted(envs, key=lambda e: e.name)
-
-    def create(self, env: Environment) -> Environment:
-        self.db.environments[env.id] = env
-        return env
-
-    def delete(self, env: Environment) -> None:
-        for rev in [r for r in self.db.revisions.values() if r.environment_id == env.id]:
-            del self.db.revisions[rev.id]
-        del self.db.environments[env.id]
+    def remove(self, app: App) -> None:
+        for env in self.envs.filter(app_id=app.id):
+            self.envs.remove(env)
+        super().remove(app)
 
 
-class RevisionRepository:
+class RevisionRepository(Repository[Revision]):
     def __init__(self, db: InMemoryDB) -> None:
+        super().__init__(db.revisions)
         self.db = db
-
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.revisions[entity.id] = entity
-        return entity
-
-    def create(self, rev: Revision) -> Revision:
-        self.db.revisions[rev.id] = rev
-        return rev
-
-    def get_by_env_and_number(self, env_id: str, rev_number: int) -> Revision | None:
-        for rev in self.db.revisions.values():
-            if rev.environment_id == env_id and rev.rev_number == rev_number:
-                return rev
-        return None
-
-    def list_by_env(self, env_id: str) -> list[Revision]:
-        revs = [r for r in self.db.revisions.values() if r.environment_id == env_id]
-        return sorted(revs, key=lambda r: r.rev_number, reverse=True)
 
     def list_stale(self, account_id: str, new_gen: int) -> list[tuple[Revision, str, str]]:
         """Revisions encrypted with a key generation older than *new_gen*,
         joined with their environment and app names."""
         rows = []
-        for rev in self.db.revisions.values():
+        for rev in self.table.values():
             env = self.db.environments[rev.environment_id]
             app = self.db.apps[env.app_id]
             if app.account_id == account_id and rev.key_gen < new_gen:
@@ -134,101 +95,10 @@ class RevisionRepository:
         return rows
 
 
-class DeviceRepository:
+class AuditRepository(Repository[AuditLog]):
     def __init__(self, db: InMemoryDB) -> None:
+        super().__init__(db.audit_log)
         self.db = db
-
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.devices[entity.id] = entity
-        return entity
-
-    def get_by_id(self, device_id: str) -> Device | None:
-        return self.db.devices.get(device_id)
-
-    def get_by_id_and_account(self, device_id: str, account_id: str) -> Device | None:
-        device = self.db.devices.get(device_id)
-        if device is None or device.account_id != account_id:
-            return None
-        return device
-
-    def get_by_token_hash(self, token_hash: str) -> Device | None:
-        for device in self.db.devices.values():
-            if device.token_hash == token_hash:
-                return device
-        return None
-
-    def list_by_account(self, account_id: str) -> list[Device]:
-        devices = [d for d in self.db.devices.values() if d.account_id == account_id]
-        return sorted(devices, key=lambda d: d.created_at)
-
-    def create(self, device: Device) -> Device:
-        self.db.devices[device.id] = device
-        return device
-
-
-class UserRepository:
-    def __init__(self, db: InMemoryDB) -> None:
-        self.db = db
-
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.users[entity.id] = entity
-        return entity
-
-    def get_by_id(self, user_id: str) -> User | None:
-        return self.db.users.get(user_id)
-
-    def get_by_account_and_name(self, account_id: str, name: str) -> User | None:
-        for user in self.db.users.values():
-            if user.account_id == account_id and user.name == name:
-                return user
-        return None
-
-    def list_by_account(self, account_id: str) -> list[User]:
-        users = [u for u in self.db.users.values() if u.account_id == account_id]
-        return sorted(users, key=lambda u: u.created_at)
-
-    def create(self, user: User) -> User:
-        self.db.users[user.id] = user
-        return user
-
-
-class InvitationRepository:
-    def __init__(self, db: InMemoryDB) -> None:
-        self.db = db
-
-    def save(self, entity):
-        """Copy-on-write: replace the current value of this entity."""
-        self.db.invitations[entity.id] = entity
-        return entity
-
-    def get_by_id(self, invitation_id: str) -> Invitation | None:
-        return self.db.invitations.get(invitation_id)
-
-    def list_pending(self, account_id: str) -> list[Invitation]:
-        invs = [
-            i for i in self.db.invitations.values()
-            if i.account_id == account_id and i.status in ("pending", "redeeming")
-        ]
-        return sorted(invs, key=lambda i: i.created_at)
-
-    def create(self, invitation: Invitation) -> Invitation:
-        self.db.invitations[invitation.id] = invitation
-        return invitation
-
-
-class AuditRepository:
-    def __init__(self, db: InMemoryDB) -> None:
-        self.db = db
-
-    def add(self, event: AuditLog) -> AuditLog:
-        self.db.audit_log[event.id] = event
-        return event
-
-    def list_for_account(self, account_id: str) -> list[AuditLog]:
-        """All events of the account in insertion (= chronological) order."""
-        return [e for e in self.db.audit_log.values() if e.account_id == account_id]
 
     def user_names(self, account_id: str) -> dict[str, str]:
         return {

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from typing import Iterable, Sequence
+from typing import Iterable, Sequence, TypeVar
 
 from dotmage_lite import crypto
 from dotmage_lite.exceptions import (
@@ -21,8 +21,10 @@ from dotmage_lite.exceptions import (
     EnrollmentTokenRevokedError,
     InvitationInvalidError,
     LastOwnerError,
+    NotAnOwnerError,
     RevisionConflictError,
     RevisionNotFoundError,
+    RoleForbiddenError,
     RotationConflictError,
     RotationIncompleteError,
     RotationInProgressError,
@@ -44,6 +46,8 @@ from dotmage_lite.tokens import sha256_hash
 
 REDEEM_GRACE = timedelta(minutes=15)
 
+T = TypeVar("T")
+
 
 def iso(dt: datetime | None) -> str | None:
     """UTC timestamp as `YYYY-MM-DDTHH:MM:SS[.ffffff]Z`.
@@ -58,31 +62,49 @@ def iso(dt: datetime | None) -> str | None:
     return dt.isoformat() + "Z"
 
 
+# -- generic helpers ------------------------------------------------------- #
+
+
+def required(value: T | None, error: Exception) -> T:
+    """`value`, or `error` if there is nothing: replaces a dozen
+    `x = repo.get(...); if x is None: raise XNotFound()` blocks."""
+    if value is None:
+        raise error
+    return value
+
+
+def matches(entity: object, criteria: dict) -> bool:
+    return all(getattr(entity, field) == value for field, value in criteria.items())
+
+
+def find_where(items: Iterable[T], **criteria) -> T | None:
+    return next((item for item in items if matches(item, criteria)), None)
+
+
+def filter_where(items: Iterable[T], *, order_by: str | None = None, **criteria) -> list[T]:
+    selected = [item for item in items if matches(item, criteria)]
+    if order_by is not None:
+        selected.sort(key=lambda item: getattr(item, order_by))
+    return selected
+
+
 # -- ttl ---------------------------------------------------------------------- #
 
+_TTL_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
-def parse_ttl_seconds(value: str) -> int:
-    """TTL as seconds (was device_service._parse_ttl)."""
-    m = re.fullmatch(r"(\d+)\s*([smhd])", value.strip())
+
+def parse_ttl(value: str) -> timedelta:
+    """`"90"`, `"15m"`, `"2 h"`, `"7D"` -> timedelta.
+
+    Replaces two different copies from the original: device_service returned
+    seconds (regex, allowed a space, no upper case), user_service returned a
+    timedelta (endswith, allowed upper case, no space). This one accepts both.
+    """
+    m = re.fullmatch(r"(\d+)\s*([smhd]?)", value.strip().lower())
     if not m:
-        return int(value)
-    amount = int(m.group(1))
-    unit = m.group(2)
-    return amount * {"s": 1, "m": 60, "h": 3600, "d": 86400}[unit]
-
-
-def parse_ttl(ttl: str) -> timedelta:
-    """TTL as timedelta (was user_service._parse_ttl)."""
-    ttl = ttl.strip().lower()
-    if ttl.endswith("d"):
-        return timedelta(days=int(ttl[:-1]))
-    if ttl.endswith("h"):
-        return timedelta(hours=int(ttl[:-1]))
-    if ttl.endswith("m"):
-        return timedelta(minutes=int(ttl[:-1]))
-    if ttl.endswith("s"):
-        return timedelta(seconds=int(ttl[:-1]))
-    return timedelta(seconds=int(ttl))
+        raise ValueError(f"bad ttl '{value}': expected a number with optional s/m/h/d")
+    amount, unit = int(m.group(1)), m.group(2) or "s"
+    return timedelta(seconds=amount * _TTL_UNITS[unit])
 
 
 # -- revisions ------------------------------------------------------------- #
@@ -159,7 +181,33 @@ def owner_of(users: Iterable[User]) -> User | None:
     return next((u for u in users if u.role == "owner" and u.status == "active"), None)
 
 
+def acting_user(user_id: str | None, users: Sequence[User]) -> User | None:
+    """Whose behalf a device acts on: its user, or the owner for a legacy
+    (pre-team) device. Was copied three times: auth.acting_user,
+    UserService._acting_user and inline in RotationService.complete."""
+    user = find_where(users, id=user_id) if user_id else None
+    return user or owner_of(users)
+
+
+def check_role(user: User | None, required_role: str) -> None:
+    """`editor`: owners and editors may write, viewers are read-only.
+    `owner`: owners only. A device without a user row is treated as owner."""
+    if user is None:
+        return
+    if required_role == "editor" and user.role == "viewer":
+        raise RoleForbiddenError()
+    if required_role == "owner" and user.role != "owner":
+        raise NotAnOwnerError()
+
+
 # -- team ------------------------------------------------------------------ #
+
+
+PENDING_STATUSES = ("pending", "redeeming")
+
+
+def is_pending(invitation: Invitation) -> bool:
+    return invitation.status in PENDING_STATUSES
 
 
 def invitation_status(invitation: Invitation, now: datetime) -> str:
@@ -169,7 +217,7 @@ def invitation_status(invitation: Invitation, now: datetime) -> str:
 def check_invitation(invitation: Invitation | None, redeem_secret: str, now: datetime) -> Invitation:
     if invitation is None:
         raise InvitationInvalidError()
-    if invitation.status not in ("pending", "redeeming"):
+    if not is_pending(invitation):
         raise InvitationInvalidError()
     if invitation.expires_at < now:
         raise InvitationInvalidError()

@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta
+from functools import partial
 
 from dotmage_lite.audit import AuditAction
-from dataclasses import replace
-
 from dotmage_lite.calculations import (
     actor_of,
     check_enrollment_token,
     credentials_to_dict,
     owner_of,
+    required,
     revoked,
 )
 from dotmage_lite.constructors import audit_event, new_device
@@ -20,83 +21,62 @@ from dotmage_lite.exceptions import (
     InvalidBootstrapError,
     InvalidEnrollmentTokenError,
 )
-from dotmage_lite.repositories import (
-    AccountRepository,
-    AuditRepository,
-    DeviceRepository,
-    UserRepository,
-)
+from dotmage_lite.models import Device, User
+from dotmage_lite.repositories import AccountRepository, AuditRepository, Repository
+from dotmage_lite.services.common import issue_device
 from dotmage_lite.tokens import TokenGenerator, sha256_hash
 
 
 class AuthService:
     def __init__(
         self,
-        account_repo: AccountRepository,
-        device_repo: DeviceRepository,
-        audit_repo: AuditRepository,
-        user_repo: UserRepository,
+        accounts: AccountRepository,
+        devices: Repository[Device],
+        users: Repository[User],
+        audit: AuditRepository,
         tokens: TokenGenerator,
         token_ttl: timedelta,
     ) -> None:
-        self.account_repo = account_repo
-        self.device_repo = device_repo
-        self.audit_repo = audit_repo
-        self.user_repo = user_repo
+        self.accounts = accounts
+        self.devices = devices
+        self.users = users
+        self.audit = audit
         self.tokens = tokens
         self.token_ttl = token_ttl
 
+    def _owner_id(self, account_id: str) -> str | None:
+        owner = owner_of(self.users.filter(account_id=account_id, order_by="created_at"))
+        return owner.id if owner else None
+
+    def _register(self, account_id: str, name: str, user_id: str | None, now: datetime) -> dict:
+        device, raw_token, raw_refresh = issue_device(
+            self.tokens, self.devices,
+            partial(new_device, account_id, name,
+                    expires_at=now + self.token_ttl, user_id=user_id, now=now),
+        )
+        self.audit.save(audit_event(AuditAction.DEVICE_REGISTERED, actor_of(device), now=now))
+        return credentials_to_dict(device, raw_token, raw_refresh)
+
     def register_device(self, enrollment_token: str, device_name: str, *, now: datetime) -> dict:
-        enroll_device = self.device_repo.get_by_token_hash(sha256_hash(enrollment_token))
-        if enroll_device is None:
-            raise InvalidEnrollmentTokenError()
+        enroll_device = required(
+            self.devices.find(token_hash=sha256_hash(enrollment_token)),
+            InvalidEnrollmentTokenError(),
+        )
         check_enrollment_token(enroll_device, now)
 
-        account_id = enroll_device.account_id
+        # The enrollment token is single-use.
+        self.devices.save(revoked(enroll_device, now))
 
-        # Revoke the enrollment token (single-use)
-        self.device_repo.save(revoked(enroll_device, now))
-
-        # Create the new device
-        new_raw_token, new_token_hash = self.tokens.device()
-        new_raw_refresh, new_refresh_hash = self.tokens.refresh()
-
-        owner = owner_of(self.user_repo.list_by_account(account_id))
-        issuer_user_id = enroll_device.user_id or (owner and owner.id)
-        device = new_device(
-            account_id, device_name,
-            token_hash=new_token_hash, refresh_hash=new_refresh_hash,
-            expires_at=now + self.token_ttl, user_id=issuer_user_id or None, now=now,
-        )
-        self.device_repo.create(device)
-
-        self.audit_repo.add(audit_event(AuditAction.DEVICE_REGISTERED, actor_of(device), now=now))
-
-        return credentials_to_dict(device, new_raw_token, new_raw_refresh)
+        user_id = enroll_device.user_id or self._owner_id(enroll_device.account_id)
+        return self._register(enroll_device.account_id, device_name, user_id, now)
 
     def register_device_with_bootstrap(
         self, bootstrap_secret: str, device_name: str, *, now: datetime
     ) -> dict:
         """Register a new device using the bootstrap secret."""
-        account = self.account_repo.get_account()
-        if account is None:
-            raise AccountNotFoundError()
-
+        account = required(self.accounts.get_account(), AccountNotFoundError())
         if sha256_hash(bootstrap_secret) != account.bootstrap_secret_hash:
             raise InvalidBootstrapError()
 
-        new_raw_token, new_token_hash = self.tokens.device()
-        new_raw_refresh, new_refresh_hash = self.tokens.refresh()
-
-        owner = owner_of(self.user_repo.list_by_account(account.id))
-        device = new_device(
-            account.id, device_name,
-            token_hash=new_token_hash, refresh_hash=new_refresh_hash,
-            expires_at=now + self.token_ttl, user_id=owner.id if owner else None, now=now,
-        )
-        self.device_repo.create(device)
-        self.account_repo.save(replace(account, bootstrap_used=True))
-
-        self.audit_repo.add(audit_event(AuditAction.DEVICE_REGISTERED, actor_of(device), now=now))
-
-        return credentials_to_dict(device, new_raw_token, new_raw_refresh)
+        self.accounts.save(replace(account, bootstrap_used=True))
+        return self._register(account.id, device_name, self._owner_id(account.id), now)
