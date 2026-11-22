@@ -1,0 +1,99 @@
+{
+  "ignore": [
+    "exceptions",
+    "audit"
+  ],
+  "layers": [
+    {
+      "name": "Консоль и сборка",
+      "prefixes": [
+        "cli",
+        "bootstrap"
+      ]
+    },
+    {
+      "name": "Клиент SDK",
+      "prefixes": [
+        "client"
+      ]
+    },
+    {
+      "name": "API и инструменты клиента",
+      "prefixes": [
+        "api",
+        "client.Session",
+        "client.LockedError",
+        "client.CLIENT_ERRORS",
+        "domain.envdiff",
+        "dotenv"
+      ]
+    },
+    {
+      "name": "Сервисы",
+      "prefixes": [
+        "services"
+      ]
+    },
+    {
+      "name": "Правила, хранение, шифрование",
+      "prefixes": [
+        "repositories",
+        "domain",
+        "constructors",
+        "tokens",
+        "crypto"
+      ]
+    },
+    {
+      "name": "Данные и хранилище",
+      "prefixes": [
+        "models",
+        "db",
+        "settings"
+      ]
+    }
+  ],
+  "categories": {
+    "action": [
+      "cli",
+      "bootstrap",
+      "client",
+      "api",
+      "services",
+      "repositories",
+      "settings.utc_now",
+      "tokens.generate_device_token",
+      "tokens.generate_refresh_token",
+      "tokens.generate_enrollment_token",
+      "tokens.generate_bootstrap_secret",
+      "crypto.generate_account_key",
+      "crypto._seal",
+      "crypto.encrypt_blob",
+      "crypto.seal_account_key",
+      "models._new_uuid",
+      "client.Session.encrypt",
+      "client.Session.generate",
+      "client.Session.invitation"
+    ],
+    "calculation": [
+      "domain",
+      "crypto",
+      "dotenv",
+      "tokens",
+      "client.Session"
+    ],
+    "data": [
+      "models",
+      "constructors",
+      "db",
+      "settings",
+      "tokens.TokenGenerator",
+      "services.Services",
+      "crypto.ContentIntegrityError",
+      "crypto.DecryptionError",
+      "client.LockedError",
+      "client.Session",
+      "client.CLIENT_ERRORS"
+    ]
+  }
+}
