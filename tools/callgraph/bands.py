@@ -36,7 +36,10 @@ def bands_svg(graph: Graph, config: Config) -> str:
         f'<rect width="{WIDTH}" height="{height}" fill="#FCFCFA"/>',
         _legend(),
     ]
-    parts += [_band(config, number, top, bottom, i) for i, (number, top, bottom) in enumerate(layout["bands"])]
+    parts += [
+        _band(config, number, top, bottom, i)
+        for i, (number, top, bottom) in enumerate(layout["bands"])
+    ]
     parts += _edges(graph, config, layout["boxes"], lengths)
     parts += [_box(graph, config, name, box) for name, box in layout["boxes"].items()]
     return "\n".join(parts + ["</svg>"]) + "\n"
@@ -50,7 +53,9 @@ def _layout(graph: Graph, config: Config) -> dict:
     bands, top = [], LEGEND_H
     for number in sorted(by_layer, reverse=True):
         rows = _rows(graph, by_layer[number])
-        bottom = top + max(MIN_BAND, len(rows) * (NODE_H + ROW_GAP) - ROW_GAP + 2 * BAND_PAD)
+        bottom = top + max(
+            MIN_BAND, len(rows) * (NODE_H + ROW_GAP) - ROW_GAP + 2 * BAND_PAD
+        )
         for row_index, row in enumerate(rows):
             used = sum(width for _, width in row) + 12 * (len(row) - 1)
             x = LABEL_W + (WIDTH - LABEL_W - MARGIN - used) / 2

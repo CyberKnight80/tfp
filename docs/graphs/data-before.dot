@@ -1,0 +1,18 @@
+digraph data {
+  rankdir=LR; nodesep=0.35; ranksep=0.7; bgcolor="#FCFCFA";
+  node [shape=plain, fontname="PT Sans", fontsize=20];
+  edge [arrowsize=0.7, color="#161616", fontname="PT Sans", fontsize=17, fontcolor="#5E5E59"];
+  Account [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Account</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">current_key_gen<BR ALIGN="LEFT"/>rotation_new_gen<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  App [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>App</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">name, updated_at<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Environment [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Environment</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">name, latest_rev<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Revision [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Revision</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">rev_number, blob<BR ALIGN="LEFT"/>parent_rev, key_gen<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Device [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Device</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">token_hash, revoked_at<BR ALIGN="LEFT"/>allowed_app<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  User [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>User</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">name, role, status<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Invitation [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Invitation</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">role, sealed_ak<BR ALIGN="LEFT"/>expires_at<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  AuditLog [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>AuditLog</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">action, app_name<BR ALIGN="LEFT"/>rev_number<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Account -> App; Account -> User; Account -> Device; Account -> Invitation; Account -> AuditLog;
+  App -> Environment; Environment -> Revision; Device -> Revision [label="push"];
+  User -> Device [label="owns"]; User -> Invitation [label="created_by"]; Device -> AuditLog [label="acted"];
+  Api [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Api</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">db, clock<BR ALIGN="LEFT"/>devices, users<BR ALIGN="LEFT"/>account_service, auth_service<BR ALIGN="LEFT"/>app_service, revision_service<BR ALIGN="LEFT"/>device_service, user_service<BR ALIGN="LEFT"/>rotation_service, audit_service<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Api -> Account [style=invis];
+}

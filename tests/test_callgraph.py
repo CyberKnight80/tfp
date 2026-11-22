@@ -12,7 +12,7 @@ from pathlib import Path
 from tools.callgraph.bands import bands_svg
 from tools.callgraph.config import load_config
 from tools.callgraph.graph import build_graph
-from tools.callgraph.metrics import computed_levels, measure
+from tools.callgraph.metrics import computed_levels, leaf_rule_levels, measure, measure_leaf_rule
 
 PACKAGE = {
     "data.py": """
@@ -103,6 +103,17 @@ class CallGraphTest(unittest.TestCase):
         texts = {element.text for element in root.iter("{http://www.w3.org/2000/svg}text")}
         self.assertTrue({node.label for node in self.graph.nodes.values()} <= texts)
         self.assertLessEqual({"4. top", "1. data"}, texts)
+
+    def test_leaf_rule_puts_a_function_without_calls_right_under_its_caller(self) -> None:
+        levels = leaf_rule_levels(self.graph)
+        self.assertEqual(levels["store.Store.save"], levels["store.Shop.rename"] - 1)
+        self.assertEqual(levels["data.Item"], levels["calc.rename"] - 1)
+
+    def test_leaf_rule_gives_no_long_arrows_in_a_chain(self) -> None:
+        metrics = measure_leaf_rule(self.graph)
+        self.assertEqual(
+            (metrics["layers"], metrics["max_arrow"], metrics["long_arrows"]), (3, 1, 0)
+        )
 
 
 if __name__ == "__main__":

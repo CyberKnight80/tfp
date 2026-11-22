@@ -68,10 +68,10 @@ def slides() -> list[dict]:
             "about",
             "1.1",
             "Приложение и структуры данных",
-            f"""<div class="split"><div class="col text"><p>dotmage-lite хранит <span class="mono">.env</span>-файлы команды. Шифрование на клиенте, сервер видит только зашифрованный blob.</p>
-<p>Восемь сущностей, {before["nodes"]} функций и классов, около трёх тысяч строк.</p>
-<p><b>До и после.</b> Сущности предметной области не менялись. Добавилась одна структура: <span class="calc">Services</span>, неизменяемый набор сервисов, который строит <span class="mono">build_services</span>.</p></div>
-<div class="col fig">{svg(GRAPHS / "data.svg", (960, 640))}</div></div>""",
+            f"""<div class="pairs"><div class="block"><p class="cap">до</p><div class="fig">{svg(GRAPHS / "data-before.svg", (1150, 330))}</div>
+<p class="aside-note">Сущности те же. <span class="mono">Api</span> держит восемь сервисов и репозитории сам.</p></div>
+<div class="block"><p class="cap">после</p><div class="fig">{svg(GRAPHS / "data-after.svg", (1150, 330))}</div>
+<p class="aside-note"><span class="mono">Api</span> держит один <span class="calc">Services</span>, его строит <span class="mono">build_services</span>.</p></div></div>""",
         ),
         slide(
             "before",
@@ -190,6 +190,7 @@ def slides() -> list[dict]:
 <tr><td>Стрелок длиннее 1</td><td class="r">{before["long_arrows"]}</td><td class="r">{after["long_arrows"]}</td><td></td></tr>
 <tr><td>Функций с длинными стрелками</td><td class="r">{before["functions_with_long_arrows"]}</td><td class="r">{after["functions_with_long_arrows"]}</td><td></td></tr>
 <tr><td>Функций, зовущих нижние слои через слой</td><td class="r">{before["functions_calling_bottom_directly"]}</td><td class="r">{after["functions_calling_bottom_directly"]}</td><td></td></tr></table>
+<p class="note">Слои заданы вручную. Без ручных слоёв метрика не изменилась, см. слайд 11.</p>
 <div class="removed"><p class="cap">устранены длинные стрелки</p>
 <p>сервисы <span class="arrow">→</span> вычисления, репозитории, конструкторы: 141 стрелка стала короче</p>
 <p>клиент <span class="arrow">→</span> <span class="mono">crypto</span>: 7 стрелок длиной 5</p>
@@ -204,7 +205,7 @@ def slides() -> list[dict]:
 <li><span class="mono">Session</span> <span class="arrow">→</span> <span class="mono">crypto</span>: 8 стрелок длиной 2, закрытые барьером.</li>
 <li><span class="mono">Console.do_init</span> <span class="arrow">→</span> <span class="mono">Api.init_account</span>: создание владельца минует клиента.</li>
 <li><span class="mono">models._new_uuid</span> всё ещё прячет случайность в данных. Я не трогал.</li></ul>
-<p class="note">Вторая метрика, где слои считаются из самого графа, не улучшилась: 256 → 258 длинных стрелок. Она наказывает любой вызов маленькой листовой функции вроде <span class="mono">required</span> и не отличает прыжок через слой от вспомогательной функции. Цифры выше опираются на слои, которые я задал явно.</p>""",
+<p class="note">Слои выше заданы мной. Если взять слои из самого графа, улучшения нет: по высоте функций 256 → 258 длинных стрелок, по правилу «функция без вызовов под тем, кто её вызывает» 200 → 200, а функций с такими стрелками 81 → 83. Они наказывают любой вызов мелкой функции вроде <span class="mono">required</span>. Мои слои отвечают на другой вопрос: кто кого вправе вызывать.</p>""",
         ),
         slide(
             "summary",
@@ -241,6 +242,10 @@ p,li,td,th{font-size:34px;line-height:1.35;color:var(--text)}
 .mono{font-size:.88em;color:var(--ink)}
 .calc{color:var(--calc);font-weight:700}.act{color:var(--act);font-weight:700}.dat{color:var(--page);font-weight:700}
 .arrow{color:var(--page)}
+.pairs{display:flex;flex-direction:column;gap:20px}
+.block{display:grid;grid-template-columns:1150px 1fr;column-gap:40px;align-items:center}
+.block .cap{grid-column:1 / 3}
+.aside-note{font-size:32px}
 .graph{padding:72px 128px 88px;gap:12px}
 .graph h2{font-size:48px}
 .page{position:absolute;right:128px;bottom:56px;width:120px;font-size:24px;color:var(--page);text-align:right}

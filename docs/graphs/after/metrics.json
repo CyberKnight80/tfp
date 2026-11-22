@@ -19,5 +19,11 @@
     "max_arrow": 10,
     "long_arrows": 258,
     "functions_with_long_arrows": 92
+  },
+  "leaf_rule": {
+    "layers": 11,
+    "max_arrow": 10,
+    "long_arrows": 200,
+    "functions_with_long_arrows": 83
   }
 }

@@ -10,8 +10,11 @@ digraph data {
   User [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>User</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">name, role, status<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
   Invitation [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>Invitation</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">role, sealed_ak<BR ALIGN="LEFT"/>expires_at<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
   AuditLog [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#161616" BGCOLOR="#FCFCFA"><TR><TD ALIGN="LEFT"><B>AuditLog</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">action, app_name<BR ALIGN="LEFT"/>rev_number<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
-  Services [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#2B6338" BGCOLOR="#D8E6DA"><TR><TD ALIGN="LEFT"><B>Services</B> (новая)</TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">access, account, auth<BR ALIGN="LEFT"/>app, revision, device<BR ALIGN="LEFT"/>user, rotation, audit<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
   Account -> App; Account -> User; Account -> Device; Account -> Invitation; Account -> AuditLog;
   App -> Environment; Environment -> Revision; Device -> Revision [label="push"];
   User -> Device [label="owns"]; User -> Invitation [label="created_by"]; Device -> AuditLog [label="acted"];
+  Api [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#2B6338" BGCOLOR="#D8E6DA"><TR><TD ALIGN="LEFT"><B>Api</B></TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">db, clock<BR ALIGN="LEFT"/>services<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Services [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#2B6338" BGCOLOR="#D8E6DA"><TR><TD ALIGN="LEFT"><B>Services</B> (новая)</TD></TR><TR><TD ALIGN="LEFT"><FONT FACE="Courier" POINT-SIZE="15" COLOR="#3D3D3A">access, account, auth<BR ALIGN="LEFT"/>app, revision, device<BR ALIGN="LEFT"/>user, rotation, audit<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  Api -> Services;
+  Api -> Account [style=invis];
 }

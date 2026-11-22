@@ -35,7 +35,11 @@ class Index:
     returns: dict[str, str] = field(default_factory=dict)
 
     def defines(self, qualname: str) -> bool:
-        return qualname in self.functions or qualname in self.classes or qualname in self.modules
+        return (
+            qualname in self.functions
+            or qualname in self.classes
+            or qualname in self.modules
+        )
 
     def lookup(self, module: str, name: str) -> str | None:
         target = self.imports[module].get(name, f"{module}.{name}")
@@ -66,13 +70,21 @@ class Index:
 
     def find_method(self, cls: str, name: str) -> str | None:
         return next(
-            (self.classes[c].methods[name] for c in self.mro(cls) if name in self.classes[c].methods),
+            (
+                self.classes[c].methods[name]
+                for c in self.mro(cls)
+                if name in self.classes[c].methods
+            ),
             None,
         )
 
     def attr_type(self, cls: str, name: str) -> str | None:
         return next(
-            (self.classes[c].attrs[name] for c in self.mro(cls) if name in self.classes[c].attrs),
+            (
+                self.classes[c].attrs[name]
+                for c in self.mro(cls)
+                if name in self.classes[c].attrs
+            ),
             None,
         )
 
@@ -97,10 +109,16 @@ def _module_name(path: Path) -> str:
 def _imports(tree: ast.Module, package: str) -> dict[str, str]:
     found = {}
     for stmt in tree.body:
-        if isinstance(stmt, ast.ImportFrom) and stmt.module and stmt.module.split(".")[0] == package:
+        if (
+            isinstance(stmt, ast.ImportFrom)
+            and stmt.module
+            and stmt.module.split(".")[0] == package
+        ):
             base = stmt.module.removeprefix(package).removeprefix(".")
             for alias in stmt.names:
-                found[alias.asname or alias.name] = f"{base}.{alias.name}" if base else alias.name
+                found[alias.asname or alias.name] = (
+                    f"{base}.{alias.name}" if base else alias.name
+                )
     return found
 
 
@@ -110,11 +128,15 @@ def _define(index: Index, module: str, tree: ast.Module) -> None:
             qualname = f"{module}.{stmt.name}"
             index.functions[qualname] = Definition(qualname, module, stmt, None)
         elif isinstance(stmt, ast.ClassDef):
-            info = index.classes[f"{module}.{stmt.name}"] = ClassInfo(f"{module}.{stmt.name}", module, stmt)
+            info = index.classes[f"{module}.{stmt.name}"] = ClassInfo(
+                f"{module}.{stmt.name}", module, stmt
+            )
             for item in filter(lambda s: isinstance(s, ast.FunctionDef), stmt.body):
                 qualname = f"{info.qualname}.{item.name}"
                 info.methods[item.name] = qualname
-                index.functions[qualname] = Definition(qualname, module, item, info.qualname)
+                index.functions[qualname] = Definition(
+                    qualname, module, item, info.qualname
+                )
 
 
 def _link(index: Index) -> None:
@@ -122,5 +144,7 @@ def _link(index: Index) -> None:
         bases = (index.class_of(info.module, base) for base in info.node.bases)
         info.bases = [base for base in bases if base]
     for definition in index.functions.values():
-        if definition.node.returns and (cls := index.class_of(definition.module, definition.node.returns)):
+        if definition.node.returns and (
+            cls := index.class_of(definition.module, definition.node.returns)
+        ):
             index.returns[definition.qualname] = cls
