@@ -1,23 +1,108 @@
 {
-  "ignore": ["exceptions", "audit"],
+  "ignore": [
+    "exceptions",
+    "audit"
+  ],
   "layers": [
-    {"name": "Консоль", "prefixes": ["cli"]},
-    {"name": "Клиент SDK", "prefixes": ["client"]},
-    {"name": "API (край системы)", "prefixes": ["api"]},
-    {"name": "Сервисы", "prefixes": ["services"]},
-    {"name": "Общие действия и защита доступа", "prefixes": ["services.common", "auth"]},
-    {"name": "Репозитории", "prefixes": ["repositories"]},
-    {"name": "Вычисления и конструкторы", "prefixes": ["calculations", "constructors", "crypto", "dotenv", "tokens"]},
-    {"name": "Данные", "prefixes": ["models", "db", "settings"]}
+    {
+      "name": "Консоль",
+      "prefixes": [
+        "cli"
+      ],
+      "description": "разбор команд, вывод"
+    },
+    {
+      "name": "Клиент SDK",
+      "prefixes": [
+        "client"
+      ],
+      "description": "шифрование, push и pull, ротация ключа"
+    },
+    {
+      "name": "API (край системы)",
+      "prefixes": [
+        "api"
+      ],
+      "description": "обработчики маршрутов, часы, токены"
+    },
+    {
+      "name": "Сервисы",
+      "prefixes": [
+        "services"
+      ],
+      "description": "прочитать, посчитать, сохранить"
+    },
+    {
+      "name": "Общие действия и защита доступа",
+      "prefixes": [
+        "services.common",
+        "auth"
+      ],
+      "description": "токен, роль, поиск по имени"
+    },
+    {
+      "name": "Репозитории",
+      "prefixes": [
+        "repositories"
+      ],
+      "description": "единственное место записи"
+    },
+    {
+      "name": "Вычисления и конструкторы",
+      "prefixes": [
+        "calculations",
+        "constructors",
+        "crypto",
+        "dotenv",
+        "tokens"
+      ],
+      "description": "чистая логика, шифрование, разбор .env"
+    },
+    {
+      "name": "Данные",
+      "prefixes": [
+        "models",
+        "db",
+        "settings"
+      ],
+      "description": "сущности, хранилище, настройки"
+    }
   ],
   "categories": {
-    "action": ["cli", "client", "api", "services", "auth", "repositories", "settings.utc_now",
-               "tokens.generate_device_token", "tokens.generate_refresh_token",
-               "tokens.generate_enrollment_token", "tokens.generate_bootstrap_secret",
-               "crypto.generate_account_key", "crypto._seal", "crypto.encrypt_blob",
-               "crypto.seal_account_key", "models._new_uuid"],
-    "calculation": ["calculations", "crypto", "dotenv", "tokens"],
-    "data": ["models", "constructors", "db", "settings", "tokens.TokenGenerator",
-             "crypto.ContentIntegrityError", "crypto.DecryptionError", "client.LockedError", "client.Session"]
+    "action": [
+      "cli",
+      "client",
+      "api",
+      "services",
+      "auth",
+      "repositories",
+      "settings.utc_now",
+      "tokens.generate_device_token",
+      "tokens.generate_refresh_token",
+      "tokens.generate_enrollment_token",
+      "tokens.generate_bootstrap_secret",
+      "crypto.generate_account_key",
+      "crypto._seal",
+      "crypto.encrypt_blob",
+      "crypto.seal_account_key",
+      "models._new_uuid"
+    ],
+    "calculation": [
+      "calculations",
+      "crypto",
+      "dotenv",
+      "tokens"
+    ],
+    "data": [
+      "models",
+      "constructors",
+      "db",
+      "settings",
+      "tokens.TokenGenerator",
+      "crypto.ContentIntegrityError",
+      "crypto.DecryptionError",
+      "client.LockedError",
+      "client.Session"
+    ]
   }
 }

@@ -34,6 +34,7 @@ def metrics(state: str) -> dict:
 
 
 def slide(sid: str, number: str, title: str, body: str, notes: str, klass: str = "") -> dict:
+    klass = f"{klass} graph" if sid in ("before", "after") else klass
     prefix = f'<span class="num">{number}</span>{NBSP}{NBSP}' if number else ""
     markup = (
         f'<section class="slide {klass}" id="{sid}"><h2>{prefix}{title}</h2>{body}'
@@ -74,9 +75,9 @@ def slides() -> list[dict]:
             "before",
             "1.2",
             "Граф вызовов до",
-            f"""<div class="fig wide">{svg(GRAPHS / "before" / "modules.svg", (1664, 690))}</div>
-<p class="legend"><i class="a"></i>действие<i class="c"></i>вычисление<i class="d"></i>данные<i class="l"></i>стрелка длиннее одного слоя. Число на серой стрелке: сколько вызовов. Граф всех {before["nodes"]} функций: <span class="mono">docs/graphs/before/functions.svg</span></p>""",
-            "Это граф вызовов до изменений. Для читаемости функции сгруппированы по модулям, на стрелке число вызовов. Полный граф всех двухсот шестидесяти девяти функций лежит в репозитории. Цвет узла показывает категорию: оранжевый действие, зелёный вычисление, серый данные. Красные стрелки идут через один слой или больше. Их много: сервисы идут мимо слоя общих действий прямо в репозитории и вычисления, клиент и консоль знают про crypto.",
+            f"""<div class="fig wide">{svg(GRAPHS / "before" / "bands.svg", (1664, 770))}</div>
+<p class="legend">Стрелки через слой и дальше: 187 из 510. Все {before["nodes"]} функций; крупно: <span class="mono">docs/graphs/before/bands.svg</span></p>""",
+            "Это граф вызовов до изменений. Каждая полоса это слой, внутри полосы все функции этого слоя, всего двести шестьдесят девять. Цвет узла показывает категорию: оранжевый действие, зелёный вычисление, серый данные. Серые линии идут в тот же или соседний слой, оранжевые и красные перескакивают слой или больше. Их много: сервисы идут мимо слоя общих действий прямо в репозитории и вычисления, клиент и консоль знают про crypto.",
         ),
         slide(
             "layers",
@@ -180,8 +181,8 @@ def slides() -> list[dict]:
             "after",
             "3.1",
             "Граф вызовов после",
-            f"""<div class="fig wide">{svg(GRAPHS / "after" / "modules.svg", (1664, 690))}</div>
-<p class="legend"><i class="a"></i>действие<i class="c"></i>вычисление<i class="d"></i>данные<i class="l"></i>стрелка длиннее одного слоя. Репозитории, правила, конструкторы и шифрование лежат на одном слое под сервисами. Полный граф: <span class="mono">docs/graphs/after/functions.svg</span></p>""",
+            f"""<div class="fig wide">{svg(GRAPHS / "after" / "bands.svg", (1664, 770))}</div>
+<p class="legend">Стрелки через слой и дальше: 16 из 516. Все {after["nodes"]} функций; крупно: <span class="mono">docs/graphs/after/bands.svg</span></p>""",
             "Это тот же граф после изменений. Слоёв стало шесть. Репозитории, правила предметной области, конструкторы и шифрование лежат на одном слое прямо под сервисами, и сервисы теперь не обходят промежуточный слой. Красных стрелок почти нет. Те, что остались, идут в основном от корня композиции bootstrap: он по определению видит все слои.",
         ),
         slide(
@@ -248,6 +249,8 @@ p,li,td,th{font-size:34px;line-height:1.35;color:var(--text)}
 .mono{font-size:.88em;color:var(--ink)}
 .calc{color:var(--calc);font-weight:700}.act{color:var(--act);font-weight:700}.dat{color:var(--page);font-weight:700}
 .arrow{color:var(--page)}
+.graph{padding:72px 128px 88px;gap:12px}
+.graph h2{font-size:48px}
 .page{position:absolute;right:128px;bottom:56px;width:120px;font-size:24px;color:var(--page);text-align:right}
 .cap{font-size:28px;color:var(--cap)}
 .muted{color:var(--page)}

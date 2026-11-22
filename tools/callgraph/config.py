@@ -13,6 +13,7 @@ CATEGORIES = ("action", "calculation", "data")
 class Config:
     ignore: tuple[str, ...]
     layer_names: tuple[str, ...]
+    layer_descriptions: tuple[str, ...]
     layer_prefixes: dict[str, int]
     category_prefixes: dict[str, str]
 
@@ -32,6 +33,9 @@ class Config:
     def layer_name(self, number: int) -> str:
         return self.layer_names[self.layer_count - number]
 
+    def layer_description(self, number: int) -> str:
+        return self.layer_descriptions[self.layer_count - number]
+
 
 def load_config(path: Path) -> Config:
     raw = json.loads(path.read_text())
@@ -39,6 +43,7 @@ def load_config(path: Path) -> Config:
     return Config(
         ignore=tuple(raw["ignore"]),
         layer_names=tuple(layer["name"] for layer in layers),
+        layer_descriptions=tuple(layer.get("description", "") for layer in layers),
         layer_prefixes={
             prefix: len(layers) - position for position, layer in enumerate(layers) for prefix in layer["prefixes"]
         },

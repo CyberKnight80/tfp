@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tools.callgraph.bands import bands_svg
 from tools.callgraph.config import load_config
 from tools.callgraph.graph import build_graph
 from tools.callgraph.metrics import measure
@@ -21,6 +22,7 @@ def main(package: str, config_path: str, out_dir: str) -> None:
         dot = out / f"{name}.dot"
         dot.write_text(render(graph, config))
         subprocess.run(["dot", "-Tsvg", dot, "-o", dot.with_suffix(".svg")], check=True)
+    (out / "bands.svg").write_text(bands_svg(graph, config))
     metrics = measure(graph, config)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(metrics, indent=2, ensure_ascii=False))

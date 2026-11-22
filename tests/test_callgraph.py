@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import xml.etree.ElementTree as ET
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
 
+from tools.callgraph.bands import bands_svg
 from tools.callgraph.config import load_config
 from tools.callgraph.graph import build_graph
 from tools.callgraph.metrics import computed_levels, measure
@@ -95,6 +97,12 @@ class CallGraphTest(unittest.TestCase):
         levels = computed_levels(self.graph)
         self.assertEqual(levels["data.Item"], 0)
         self.assertEqual(levels["store.Shop.rename"], 2)
+
+    def test_bands_svg_is_valid_and_draws_every_function_and_layer(self) -> None:
+        root = ET.fromstring(bands_svg(self.graph, self.config))
+        texts = {element.text for element in root.iter("{http://www.w3.org/2000/svg}text")}
+        self.assertTrue({node.label for node in self.graph.nodes.values()} <= texts)
+        self.assertLessEqual({"4. top", "1. data"}, texts)
 
 
 if __name__ == "__main__":

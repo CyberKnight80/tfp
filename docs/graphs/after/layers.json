@@ -9,13 +9,15 @@
       "prefixes": [
         "cli",
         "bootstrap"
-      ]
+      ],
+      "description": "команды, вывод, выбор хранилища"
     },
     {
       "name": "Клиент SDK",
       "prefixes": [
         "client"
-      ]
+      ],
+      "description": "шифрование, push и pull, ротация ключа"
     },
     {
       "name": "API и инструменты клиента",
@@ -26,13 +28,15 @@
         "client.CLIENT_ERRORS",
         "domain.envdiff",
         "dotenv"
-      ]
+      ],
+      "description": "маршруты; Session, разбор и diff .env"
     },
     {
       "name": "Сервисы",
       "prefixes": [
         "services"
-      ]
+      ],
+      "description": "прочитать, посчитать, сохранить"
     },
     {
       "name": "Правила, хранение, шифрование",
@@ -42,7 +46,8 @@
         "constructors",
         "tokens",
         "crypto"
-      ]
+      ],
+      "description": "репозитории, domain, конструкторы"
     },
     {
       "name": "Данные и хранилище",
@@ -50,7 +55,8 @@
         "models",
         "db",
         "settings"
-      ]
+      ],
+      "description": "сущности, хранилище, настройки"
     }
   ],
   "categories": {
