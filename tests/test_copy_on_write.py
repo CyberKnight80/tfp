@@ -6,12 +6,12 @@ import dataclasses
 import unittest
 from datetime import datetime, timezone
 
-from dotmage_lite import calculations as calc
 from dotmage_lite import constructors as make
 from dotmage_lite import crypto
 from dotmage_lite.api import Api
 from dotmage_lite.client import DotMage
 from dotmage_lite.db import InMemoryDB
+from dotmage_lite.domain import team, updates
 
 NOW = datetime(2026, 10, 26, 12, 0, tzinfo=timezone.utc)
 
@@ -25,7 +25,7 @@ class ImmutabilityTest(unittest.TestCase):
     def test_updates_return_new_values_and_keep_the_old_ones(self):
         env = make.new_environment("app", "prod", now=NOW)
         later = datetime(2026, 10, 27, tzinfo=timezone.utc)
-        newer = calc.with_latest_rev(env, 3, later)
+        newer = updates.with_latest_rev(env, 3, later)
         self.assertEqual((env.latest_rev, env.updated_at), (0, NOW))
         self.assertEqual((newer.latest_rev, newer.updated_at, newer.id), (3, later, env.id))
 
@@ -34,12 +34,12 @@ class ImmutabilityTest(unittest.TestCase):
         owner = make.new_user(account.id, "alice", "owner", now=NOW)
         pending = make.new_invitation(account, owner, name="bob", role="editor",
                                       redeem_hash="r", sealed_ak="sealed",
-                                      ttl=calc.REDEEM_GRACE * 100, now=NOW)
-        redeeming = calc.redeeming(pending, NOW)
-        burnt = calc.used(redeeming)
+                                      ttl=team.REDEEM_GRACE * 100, now=NOW)
+        redeeming = updates.redeeming(pending, NOW)
+        burnt = updates.used(redeeming)
         self.assertEqual([i.status for i in (pending, redeeming, burnt)],
                          ["pending", "redeeming", "used"])
-        self.assertEqual(redeeming.expires_at, NOW + calc.REDEEM_GRACE)
+        self.assertEqual(redeeming.expires_at, NOW + team.REDEEM_GRACE)
         self.assertEqual((pending.sealed_ak, burnt.sealed_ak), ("sealed", None))
 
 

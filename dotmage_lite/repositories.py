@@ -3,7 +3,7 @@
 The eight SQLAlchemy repositories differed only in the table and in a handful
 of `get_by_x_and_y` / `list_by_x` queries. They are generalised into one
 `Repository[T]` over an in-memory table with criteria-based `find` / `filter`
-(both delegate to pure helpers in calculations.py). Only the queries that are
+(both delegate to pure helpers in domain/query.py). Only the queries that are
 genuinely special stay specialised: cascade deletes, the stale-revision join
 and the single-account lookup.
 
@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from typing import Generic, TypeVar
 
-from dotmage_lite.calculations import filter_where, find_where
 from dotmage_lite.db import InMemoryDB
+from dotmage_lite.domain.query import filter_where, find_where
 from dotmage_lite.models import Account, App, AuditLog, Environment, Revision
 
 T = TypeVar("T")

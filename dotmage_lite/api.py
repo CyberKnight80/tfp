@@ -15,8 +15,8 @@ from datetime import datetime, timedelta
 from typing import Callable
 
 from dotmage_lite.auth import require_device_token, require_role
-from dotmage_lite.calculations import actor_of, check_device_scope
 from dotmage_lite.db import InMemoryDB
+from dotmage_lite.domain.access import actor_of, check_device_scope
 from dotmage_lite.models import Actor, Device, Invitation, User
 from dotmage_lite.repositories import (
     AccountRepository,

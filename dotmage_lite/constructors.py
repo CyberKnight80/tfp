@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 
-from dotmage_lite.calculations import next_rev_number, stored_parent_rev
+from dotmage_lite.domain.revisions import next_rev_number, stored_parent_rev
 from dotmage_lite.models import (
     Account,
     Actor,

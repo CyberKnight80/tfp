@@ -7,24 +7,17 @@ from datetime import datetime, timedelta
 from functools import partial
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import (
-    acting_user,
+from dotmage_lite.constructors import audit_event, new_device, new_invitation, new_user
+from dotmage_lite.domain.access import acting_user, parse_ttl
+from dotmage_lite.domain.query import required
+from dotmage_lite.domain.team import (
     check_invitation,
     check_not_last_owner,
     devices_to_revoke,
-    invitation_to_dict,
     is_pending,
-    iso,
-    parse_ttl,
-    redeeming,
-    removed,
-    required,
-    revoked,
-    used,
-    user_to_dict,
-    with_role,
 )
-from dotmage_lite.constructors import audit_event, new_device, new_invitation, new_user
+from dotmage_lite.domain.updates import redeeming, removed, revoked, used, with_role
+from dotmage_lite.domain.views import invitation_to_dict, iso, user_to_dict
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     NotAnOwnerError,

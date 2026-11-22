@@ -5,16 +5,10 @@ from __future__ import annotations
 from datetime import datetime
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import (
-    iso,
-    resolve_rev_number,
-    revision_meta_to_dict,
-    revision_to_dict,
-    touched,
-    with_latest_rev,
-    writable_key_gen,
-)
 from dotmage_lite.constructors import audit_event, pushed_revision, rollback_revision
+from dotmage_lite.domain.revisions import resolve_rev_number, writable_key_gen
+from dotmage_lite.domain.updates import touched, with_latest_rev
+from dotmage_lite.domain.views import iso, revision_meta_to_dict, revision_to_dict
 from dotmage_lite.models import Actor, App, Environment, Revision
 from dotmage_lite.repositories import (
     AccountRepository,

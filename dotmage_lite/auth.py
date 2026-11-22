@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from dotmage_lite.calculations import acting_user, check_device_usable, check_role, required, seen
+from dotmage_lite.domain.access import acting_user, check_device_usable, check_role
+from dotmage_lite.domain.query import required
+from dotmage_lite.domain.updates import seen
 from dotmage_lite.exceptions import InvalidTokenError, NotAuthenticatedError
 from dotmage_lite.models import Device, User
 from dotmage_lite.repositories import Repository

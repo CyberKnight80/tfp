@@ -5,18 +5,20 @@ from __future__ import annotations
 from datetime import datetime
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import (
-    acting_user,
+from dotmage_lite.constructors import audit_event
+from dotmage_lite.domain.access import acting_user
+from dotmage_lite.domain.query import required
+from dotmage_lite.domain.rotation import (
     check_rotation_begin,
     check_rotation_blob,
     check_rotation_complete,
+)
+from dotmage_lite.domain.updates import (
     reencrypted,
-    required,
     rotation_completed,
     rotation_started,
     with_key_gen,
 )
-from dotmage_lite.constructors import audit_event
 from dotmage_lite.exceptions import AccountNotFoundError
 from dotmage_lite.models import Account, Actor, User
 from dotmage_lite.repositories import (

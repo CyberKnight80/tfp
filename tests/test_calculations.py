@@ -6,7 +6,7 @@ import unittest
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
-from dotmage_lite import calculations as calc
+from dotmage_lite.domain import access, envdiff, query, revisions, rotation, team, views
 from dotmage_lite.exceptions import (
     BadRevisionError,
     DeviceRevokedError,
@@ -41,95 +41,95 @@ def user(name: str, role: str = "editor", status: str = "active") -> User:
 
 class RevisionCalculationsTest(unittest.TestCase):
     def test_next_rev_number(self):
-        self.assertEqual(calc.next_rev_number(0, 0), 1)
-        self.assertEqual(calc.next_rev_number(4, 4), 5)
+        self.assertEqual(revisions.next_rev_number(0, 0), 1)
+        self.assertEqual(revisions.next_rev_number(4, 4), 5)
         with self.assertRaises(RevisionConflictError):
-            calc.next_rev_number(4, 3)
+            revisions.next_rev_number(4, 3)
 
     def test_stored_parent_rev(self):
-        self.assertIsNone(calc.stored_parent_rev(0))
-        self.assertEqual(calc.stored_parent_rev(3), 3)
+        self.assertIsNone(revisions.stored_parent_rev(0))
+        self.assertEqual(revisions.stored_parent_rev(3), 3)
 
     def test_resolve_rev_number(self):
-        self.assertEqual(calc.resolve_rev_number("last", 7), 7)
-        self.assertEqual(calc.resolve_rev_number("2", 7), 2)
+        self.assertEqual(revisions.resolve_rev_number("last", 7), 7)
+        self.assertEqual(revisions.resolve_rev_number("2", 7), 2)
         with self.assertRaises(BadRevisionError):
-            calc.resolve_rev_number("head", 7)
+            revisions.resolve_rev_number("head", 7)
         with self.assertRaises(RevisionNotFoundError):
-            calc.resolve_rev_number("last", 0)
+            revisions.resolve_rev_number("last", 0)
 
     def test_writable_key_gen(self):
         account = Account(bootstrap_secret_hash="x", created_at=NOW, current_key_gen=3)
-        self.assertEqual(calc.writable_key_gen(account), 3)
-        self.assertEqual(calc.writable_key_gen(None), 1)
+        self.assertEqual(revisions.writable_key_gen(account), 3)
+        self.assertEqual(revisions.writable_key_gen(None), 1)
         rotating = replace(account, rotation_new_gen=4)
         with self.assertRaises(RotationInProgressError):
-            calc.writable_key_gen(rotating)
+            revisions.writable_key_gen(rotating)
 
 
 class TtlTest(unittest.TestCase):
     def test_one_parse_ttl_accepts_both_old_formats(self):
         # formats of the former device_service._parse_ttl (seconds, regex)
-        self.assertEqual(calc.parse_ttl("90"), timedelta(seconds=90))
-        self.assertEqual(calc.parse_ttl("2 h"), timedelta(hours=2))
+        self.assertEqual(access.parse_ttl("90"), timedelta(seconds=90))
+        self.assertEqual(access.parse_ttl("2 h"), timedelta(hours=2))
         # formats of the former user_service._parse_ttl (timedelta, endswith)
-        self.assertEqual(calc.parse_ttl("1d"), timedelta(days=1))
-        self.assertEqual(calc.parse_ttl("15M"), timedelta(minutes=15))
+        self.assertEqual(access.parse_ttl("1d"), timedelta(days=1))
+        self.assertEqual(access.parse_ttl("15M"), timedelta(minutes=15))
         with self.assertRaises(ValueError):
-            calc.parse_ttl("soon")
+            access.parse_ttl("soon")
 
 
 class GenericHelpersTest(unittest.TestCase):
     def test_required(self):
-        self.assertEqual(calc.required(0, KeyError()), 0)
+        self.assertEqual(query.required(0, KeyError()), 0)
         with self.assertRaises(KeyError):
-            calc.required(None, KeyError())
+            query.required(None, KeyError())
 
     def test_find_and_filter_where(self):
         people = [user("bob"), user("alice", "owner"), user("carol", "owner", status="removed")]
-        self.assertEqual(calc.find_where(people, role="owner").name, "alice")
-        self.assertIsNone(calc.find_where(people, role="viewer"))
-        owners = calc.filter_where(people, role="owner", order_by="name")
+        self.assertEqual(query.find_where(people, role="owner").name, "alice")
+        self.assertIsNone(query.find_where(people, role="viewer"))
+        owners = query.filter_where(people, role="owner", order_by="name")
         self.assertEqual([u.name for u in owners], ["alice", "carol"])
 
     def test_acting_user_falls_back_to_owner(self):
         alice, bob = user("alice", "owner"), user("bob")
-        self.assertIs(calc.acting_user("bob", [alice, bob]), bob)
-        self.assertIs(calc.acting_user(None, [alice, bob]), alice)
-        self.assertIs(calc.acting_user("ghost", [alice, bob]), alice)
+        self.assertIs(access.acting_user("bob", [alice, bob]), bob)
+        self.assertIs(access.acting_user(None, [alice, bob]), alice)
+        self.assertIs(access.acting_user("ghost", [alice, bob]), alice)
 
     def test_check_role(self):
-        calc.check_role(user("a", "owner"), "owner")
-        calc.check_role(user("e", "editor"), "editor")
-        calc.check_role(None, "owner")
+        access.check_role(user("a", "owner"), "owner")
+        access.check_role(user("e", "editor"), "editor")
+        access.check_role(None, "owner")
         with self.assertRaises(RoleForbiddenError):
-            calc.check_role(user("v", "viewer"), "editor")
+            access.check_role(user("v", "viewer"), "editor")
         with self.assertRaises(NotAnOwnerError):
-            calc.check_role(user("e", "editor"), "owner")
+            access.check_role(user("e", "editor"), "owner")
 
 
 class DeviceCalculationsTest(unittest.TestCase):
     def test_check_device_usable(self):
-        calc.check_device_usable(device(), NOW)
+        access.check_device_usable(device(), NOW)
         with self.assertRaises(TokenExpiredError):
-            calc.check_device_usable(device(token_expires_at=NOW - timedelta(seconds=1)), NOW)
+            access.check_device_usable(device(token_expires_at=NOW - timedelta(seconds=1)), NOW)
         with self.assertRaises(DeviceRevokedError):
-            calc.check_device_usable(device(revoked_at=NOW), NOW)
+            access.check_device_usable(device(revoked_at=NOW), NOW)
 
     def test_check_device_scope(self):
         ci = device(allowed_app="shop", allowed_env="prod")
-        calc.check_device_scope(ci, "shop", "prod")
-        calc.check_device_scope(device(), "anything", "else")
+        access.check_device_scope(ci, "shop", "prod")
+        access.check_device_scope(device(), "anything", "else")
         with self.assertRaises(DeviceScopeError):
-            calc.check_device_scope(ci, "shop", "dev")
+            access.check_device_scope(ci, "shop", "dev")
         with self.assertRaises(DeviceScopeError):
-            calc.check_device_scope(ci, "blog", "prod")
+            access.check_device_scope(ci, "blog", "prod")
 
     def test_devices_to_revoke(self):
         mine = device(user_id="bob")
         revoked = device(user_id="bob", revoked_at=NOW)
         other = device(user_id="alice")
-        self.assertEqual(calc.devices_to_revoke([mine, revoked, other], "bob"), [mine])
+        self.assertEqual(team.devices_to_revoke([mine, revoked, other], "bob"), [mine])
 
 
 class TeamCalculationsTest(unittest.TestCase):
@@ -140,72 +140,72 @@ class TeamCalculationsTest(unittest.TestCase):
 
     def test_check_invitation(self):
         inv = self.invitation()
-        self.assertIs(calc.check_invitation(inv, "s3cret", NOW), inv)
+        self.assertIs(team.check_invitation(inv, "s3cret", NOW), inv)
         for bad in (
             None,
             self.invitation(status="used"),
             self.invitation(expires_at=NOW - timedelta(seconds=1)),
         ):
             with self.assertRaises(InvitationInvalidError):
-                calc.check_invitation(bad, "s3cret", NOW)
+                team.check_invitation(bad, "s3cret", NOW)
         with self.assertRaises(InvitationInvalidError):
-            calc.check_invitation(inv, "wrong", NOW)
+            team.check_invitation(inv, "wrong", NOW)
 
     def test_invitation_expiry_is_testable_with_explicit_now(self):
         inv = self.invitation()
         later = NOW + timedelta(hours=2)
-        self.assertEqual(calc.invitation_status(inv, NOW), "pending")
-        self.assertEqual(calc.invitation_status(inv, later), "expired")
+        self.assertEqual(team.invitation_status(inv, NOW), "pending")
+        self.assertEqual(team.invitation_status(inv, later), "expired")
         with self.assertRaises(InvitationInvalidError):
-            calc.check_invitation(inv, "s3cret", later)
+            team.check_invitation(inv, "s3cret", later)
 
     def test_redeeming_expiry(self):
-        self.assertEqual(calc.redeeming_expiry(NOW + timedelta(days=1), NOW), NOW + calc.REDEEM_GRACE)
+        self.assertEqual(team.redeeming_expiry(NOW + timedelta(days=1), NOW), NOW + team.REDEEM_GRACE)
         soon = NOW + timedelta(minutes=5)
-        self.assertEqual(calc.redeeming_expiry(soon, NOW), soon)
+        self.assertEqual(team.redeeming_expiry(soon, NOW), soon)
 
     def test_last_owner_rules(self):
         alice, bob = user("alice", "owner"), user("bob", "editor")
         with self.assertRaises(LastOwnerError):
-            calc.check_not_last_owner(alice, [alice, bob], "editor")
+            team.check_not_last_owner(alice, [alice, bob], "editor")
         with self.assertRaises(LastOwnerError):
-            calc.check_not_last_owner(alice, [alice, bob])
-        calc.check_not_last_owner(alice, [alice, bob], "owner")
-        calc.check_not_last_owner(bob, [alice, bob])
+            team.check_not_last_owner(alice, [alice, bob])
+        team.check_not_last_owner(alice, [alice, bob], "owner")
+        team.check_not_last_owner(bob, [alice, bob])
         carol = user("carol", "owner")
-        calc.check_not_last_owner(alice, [alice, bob, carol], "viewer")
+        team.check_not_last_owner(alice, [alice, bob, carol], "viewer")
         gone = user("carol", "owner", status="removed")
         with self.assertRaises(LastOwnerError):
-            calc.check_not_last_owner(alice, [alice, gone])
+            team.check_not_last_owner(alice, [alice, gone])
 
     def test_owner_of(self):
-        self.assertIsNone(calc.owner_of([user("bob")]))
+        self.assertIsNone(access.owner_of([user("bob")]))
         alice = user("alice", "owner")
-        self.assertIs(calc.owner_of([user("bob"), alice]), alice)
+        self.assertIs(access.owner_of([user("bob"), alice]), alice)
 
 
 class RotationCalculationsTest(unittest.TestCase):
     def test_begin(self):
         idle = Account(bootstrap_secret_hash="x", created_at=NOW)
-        self.assertFalse(calc.check_rotation_begin(idle, 2))
+        self.assertFalse(rotation.check_rotation_begin(idle, 2))
         with self.assertRaises(RotationConflictError):
-            calc.check_rotation_begin(idle, 3)
+            rotation.check_rotation_begin(idle, 3)
         running = replace(idle, rotation_new_gen=2)
-        self.assertTrue(calc.check_rotation_begin(running, 2))
+        self.assertTrue(rotation.check_rotation_begin(running, 2))
         with self.assertRaises(RotationConflictError):
-            calc.check_rotation_begin(running, 5)
+            rotation.check_rotation_begin(running, 5)
 
     def test_blob_and_complete(self):
         idle = Account(bootstrap_secret_hash="x", created_at=NOW)
         running = replace(idle, rotation_new_gen=2)
         with self.assertRaises(RotationNotActiveError):
-            calc.check_rotation_blob(idle, 2)
+            rotation.check_rotation_blob(idle, 2)
         with self.assertRaises(RotationConflictError):
-            calc.check_rotation_blob(running, 3)
-        calc.check_rotation_blob(running, 2)
+            rotation.check_rotation_blob(running, 3)
+        rotation.check_rotation_blob(running, 2)
         with self.assertRaises(RotationIncompleteError):
-            calc.check_rotation_complete(running, 1)
-        self.assertEqual(calc.check_rotation_complete(running, 0), 2)
+            rotation.check_rotation_complete(running, 1)
+        self.assertEqual(rotation.check_rotation_complete(running, 0), 2)
 
 
 class AuditAndClientCalculationsTest(unittest.TestCase):
@@ -215,23 +215,23 @@ class AuditAndClientCalculationsTest(unittest.TestCase):
             AuditLog(account_id="acc", action="push", created_at=NOW, app_name="shop", env_name="dev"),
             AuditLog(account_id="acc", action="app.created", created_at=NOW, app_name="blog"),
         ]
-        self.assertEqual(calc.filter_events(events), events[::-1])
-        self.assertEqual(calc.filter_events(events, app_name="shop"), [events[1], events[0]])
-        self.assertEqual(calc.filter_events(events, env_name="prod"), [events[0]])
-        self.assertEqual(calc.filter_events(events, limit=1), [events[2]])
+        self.assertEqual(views.filter_events(events), events[::-1])
+        self.assertEqual(views.filter_events(events, app_name="shop"), [events[1], events[0]])
+        self.assertEqual(views.filter_events(events, env_name="prod"), [events[0]])
+        self.assertEqual(views.filter_events(events, limit=1), [events[2]])
 
     def test_merge_and_unset_do_not_mutate(self):
         current = {"A": "1", "B": "2"}
-        self.assertEqual(calc.merge_env(current, {"B": "3"}), {"A": "1", "B": "3"})
-        self.assertEqual(calc.without_keys(current, ["A", "Z"]), {"B": "2"})
+        self.assertEqual(envdiff.merge_env(current, {"B": "3"}), {"A": "1", "B": "3"})
+        self.assertEqual(envdiff.without_keys(current, ["A", "Z"]), {"B": "2"})
         self.assertEqual(current, {"A": "1", "B": "2"})
 
     def test_iso(self):
-        self.assertIsNone(calc.iso(None))
-        self.assertEqual(calc.iso(datetime(2026, 1, 2, 3, 4, 5)), "2026-01-02T03:04:05Z")
-        self.assertEqual(calc.iso(NOW), "2026-10-26T12:00:00Z")
+        self.assertIsNone(views.iso(None))
+        self.assertEqual(views.iso(datetime(2026, 1, 2, 3, 4, 5)), "2026-01-02T03:04:05Z")
+        self.assertEqual(views.iso(NOW), "2026-10-26T12:00:00Z")
         msk = timezone(timedelta(hours=3))
-        self.assertEqual(calc.iso(datetime(2026, 1, 2, 3, 0, tzinfo=msk)), "2026-01-02T00:00:00Z")
+        self.assertEqual(views.iso(datetime(2026, 1, 2, 3, 0, tzinfo=msk)), "2026-01-02T00:00:00Z")
 
 
 if __name__ == "__main__":

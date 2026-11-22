@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dotmage_lite.calculations import event_to_dict, filter_events
+from dotmage_lite.domain.views import event_to_dict, filter_events
 from dotmage_lite.models import Actor
 from dotmage_lite.repositories import AuditRepository
 

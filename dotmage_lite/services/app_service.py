@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import app_to_dict, env_to_dict, required
 from dotmage_lite.constructors import audit_event, new_app, new_environment
+from dotmage_lite.domain.query import required
+from dotmage_lite.domain.views import app_to_dict, env_to_dict
 from dotmage_lite.exceptions import (
     AppExistsError,
     AppNotFoundError,
@@ -14,7 +15,11 @@ from dotmage_lite.exceptions import (
     EnvNotFoundError,
 )
 from dotmage_lite.models import Actor, App, Environment
-from dotmage_lite.repositories import AppRepository, AuditRepository, EnvironmentRepository
+from dotmage_lite.repositories import (
+    AppRepository,
+    AuditRepository,
+    EnvironmentRepository,
+)
 
 
 class AppService:

@@ -11,7 +11,12 @@ from dataclasses import dataclass
 
 from dotmage_lite import crypto, dotenv
 from dotmage_lite.api import Api
-from dotmage_lite.calculations import compute_diff, compute_drift, merge_env, without_keys
+from dotmage_lite.domain.envdiff import (
+    compute_diff,
+    compute_drift,
+    merge_env,
+    without_keys,
+)
 from dotmage_lite.exceptions import RevisionNotFoundError
 from dotmage_lite.tokens import sha256_hash
 

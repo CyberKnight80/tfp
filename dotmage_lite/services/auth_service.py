@@ -7,15 +7,11 @@ from datetime import datetime, timedelta
 from functools import partial
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import (
-    actor_of,
-    check_enrollment_token,
-    credentials_to_dict,
-    owner_of,
-    required,
-    revoked,
-)
 from dotmage_lite.constructors import audit_event, new_device
+from dotmage_lite.domain.access import actor_of, check_enrollment_token, owner_of
+from dotmage_lite.domain.query import required
+from dotmage_lite.domain.updates import revoked
+from dotmage_lite.domain.views import credentials_to_dict
 from dotmage_lite.exceptions import (
     AccountNotFoundError,
     InvalidBootstrapError,

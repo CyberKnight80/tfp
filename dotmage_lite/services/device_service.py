@@ -6,15 +6,11 @@ from datetime import datetime
 from functools import partial
 
 from dotmage_lite.audit import AuditAction
-from dotmage_lite.calculations import (
-    credentials_to_dict,
-    device_to_dict,
-    iso,
-    parse_ttl,
-    required,
-    revoked,
-)
 from dotmage_lite.constructors import audit_event, ci_device, enrollment_device
+from dotmage_lite.domain.access import parse_ttl
+from dotmage_lite.domain.query import required
+from dotmage_lite.domain.updates import revoked
+from dotmage_lite.domain.views import credentials_to_dict, device_to_dict, iso
 from dotmage_lite.exceptions import DeviceNotFoundError
 from dotmage_lite.models import Actor, Device
 from dotmage_lite.repositories import AuditRepository, Repository

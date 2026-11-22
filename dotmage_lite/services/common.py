@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from dotmage_lite.calculations import required
+from dotmage_lite.domain.query import required
 from dotmage_lite.exceptions import AppOrEnvNotFoundError, RevisionNotFoundError
 from dotmage_lite.models import App, Device, Environment, Revision
 from dotmage_lite.repositories import Repository
