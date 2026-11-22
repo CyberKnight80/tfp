@@ -13,10 +13,8 @@ import cmd
 import shlex
 import sys
 
-from dotmage_lite import crypto
 from dotmage_lite.api import Api
-from dotmage_lite.client import DotMage, LockedError
-from dotmage_lite.crypto import ContentIntegrityError, DecryptionError
+from dotmage_lite.client import CLIENT_ERRORS, DotMage
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import DotMageError
 
@@ -63,7 +61,7 @@ class Console(cmd.Cmd):
             self.say(f"> {line.strip()}")
         try:
             return super().onecmd(line)
-        except (DotMageError, LockedError, DecryptionError, ContentIntegrityError) as e:
+        except (DotMageError, *CLIENT_ERRORS) as e:
             self.say(f"error: {e}")
         except (ValueError, IndexError) as e:
             self.say(f"usage error: {e}")
@@ -109,7 +107,7 @@ class Console(cmd.Cmd):
         self.bootstrap_secret = result["bootstrap_secret"]
         self.say(f"vault created, owner '{owner}', bootstrap secret: {self.bootstrap_secret}")
         client = DotMage(self.api, f"{owner}-laptop")
-        client.bootstrap(self.bootstrap_secret, crypto.generate_account_key())
+        client.bootstrap(self.bootstrap_secret)
         self._add_profile(client)
         self.say(f"device '{client.name}' enrolled ({_short(client.device_id)}) and selected")
 
@@ -312,7 +310,7 @@ class Console(cmd.Cmd):
         """rotate | rotate status — re-encrypt everything under a new account key."""
         client = self._client()
         if arg.strip() == "status":
-            status = client.api.rotate_status(client.device_token)
+            status = client.rotation_status()
             self.say(f"in progress: {status['in_progress']}, current gen {status['current_key_gen']}")
             return
         result = client.rotate()

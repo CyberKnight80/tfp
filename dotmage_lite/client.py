@@ -25,6 +25,9 @@ class LockedError(Exception):
     pass
 
 
+CLIENT_ERRORS = (LockedError, crypto.DecryptionError, crypto.ContentIntegrityError)
+
+
 @dataclass(frozen=True)
 class Session:
     """The decrypted account key of an unlocked client. Immutable: a new key
@@ -45,6 +48,23 @@ class Session:
             raise LockedError("session is locked — no account key on this device")
         return self._key_gen
 
+    @classmethod
+    def generate(cls, key_gen: int = 1) -> Session:
+        return cls(crypto.generate_account_key(), key_gen)
+
+    @classmethod
+    def from_invitation(cls, sealed_ak: str, redeem_secret: str, key_gen: int) -> Session:
+        return cls(crypto.open_sealed_account_key(sealed_ak, redeem_secret), key_gen)
+
+    def invitation(self, redeem_secret: str) -> tuple[str, str]:
+        """(redeem hash, account key sealed for the holder of the secret)."""
+        return sha256_hash(redeem_secret), crypto.seal_account_key(self.account_key, redeem_secret)
+
+    def open(self, ciphertext: str, content_hash: str | None) -> dict[str, str]:
+        data = self.decrypt(ciphertext)
+        crypto.verify_content_hash(data, content_hash)
+        return data
+
     def encrypt(self, data: dict[str, str]) -> tuple[str, str]:
         return crypto.encrypt_blob(self.account_key, data)
 
@@ -64,11 +84,13 @@ class DotMage:
 
     # -- enrollment -------------------------------------------------------- #
 
-    def bootstrap(self, bootstrap_secret: str, account_key: bytes, key_gen: int = 1) -> dict:
+    def bootstrap(
+        self, bootstrap_secret: str, account_key: bytes | None = None, key_gen: int = 1
+    ) -> dict:
         creds = self.api.register_with_bootstrap(bootstrap_secret, self.name)
         self.device_token = creds["device_token"]
         self.device_id = creds["device_id"]
-        self.unlock(account_key, key_gen)
+        self._session = Session(account_key, key_gen) if account_key else Session.generate(key_gen)
         return creds
 
     def enroll(self, enrollment_token: str, account_key: bytes, key_gen: int) -> dict:
@@ -81,11 +103,11 @@ class DotMage:
     def join(self, invitation_id: str, redeem_secret: str) -> dict:
         """Accept a team invitation: unseal the AK, then create user + device."""
         sealed = self.api.redeem(invitation_id, redeem_secret)
-        account_key = crypto.open_sealed_account_key(sealed["sealed_ak"], redeem_secret)
+        session = Session.from_invitation(sealed["sealed_ak"], redeem_secret, sealed["key_gen"])
         creds = self.api.complete_invitation(invitation_id, redeem_secret, self.name)
         self.device_token = creds["device_token"]
         self.device_id = creds["device_id"]
-        self.unlock(account_key, sealed["key_gen"])
+        self._session = session
         return creds
 
     def unlock(self, account_key: bytes, key_gen: int) -> None:
@@ -134,9 +156,7 @@ class DotMage:
     def pull(self, app: str, env: str, rev: int | str = "last") -> dict[str, str]:
         """Fetch and decrypt a revision into an env dict."""
         revision = self.api.get_revision(self.device_token, app, env, str(rev))
-        data = self._session.decrypt(revision["blob"])
-        crypto.verify_content_hash(data, revision["content_hash"])
-        return data
+        return self._session.open(revision["blob"], revision["content_hash"])
 
     def pull_text(self, app: str, env: str, rev: int | str = "last") -> str:
         return dotenv.serialize(self.pull(app, env, rev))
@@ -213,11 +233,10 @@ class DotMage:
     ) -> dict:
         """Seal the AK with a redeem secret; hand the secret to the invitee out of band."""
         redeem_secret = redeem_secret or secrets.token_urlsafe(12)
+        redeem_hash, sealed_ak = self._session.invitation(redeem_secret)
         result = self.api.invite(
             self.device_token,
-            name=name, role=role, ttl=ttl,
-            redeem_hash=sha256_hash(redeem_secret),
-            sealed_ak=crypto.seal_account_key(self._session.account_key, redeem_secret),
+            name=name, role=role, ttl=ttl, redeem_hash=redeem_hash, sealed_ak=sealed_ak,
         )
         result["redeem_secret"] = redeem_secret
         return result
@@ -230,18 +249,20 @@ class DotMage:
 
     # -- rotation ---------------------------------------------------------- #
 
+    def rotation_status(self) -> dict:
+        return self.api.rotate_status(self.device_token)
+
     def rotate(self, new_key: bytes | None = None) -> dict:
         """Full AK rotation: new key, re-encrypt every stale blob, cut over."""
         new_gen = self._session.key_gen + 1
-        new_key = new_key or crypto.generate_account_key()
+        new_session = Session(new_key, new_gen) if new_key else Session.generate(new_gen)
         self.api.rotate_begin(self.device_token, new_gen)
 
         status = self.api.rotate_status(self.device_token)
         rewritten = 0
         while status["in_progress"] and status["stale"]:
             for item in status["stale"]:
-                data = self._session.decrypt(item["blob"])
-                blob, _hash = crypto.encrypt_blob(new_key, data)
+                blob, _hash = new_session.encrypt(self._session.decrypt(item["blob"]))
                 self.api.rotate_put_blob(
                     self.device_token, item["app"], item["env"], item["rev_number"],
                     blob=blob, key_gen=new_gen,
@@ -250,7 +271,7 @@ class DotMage:
             status = self.api.rotate_status(self.device_token)
 
         result = self.api.rotate_complete(self.device_token)
-        self.unlock(new_key, new_gen)
+        self._session = new_session
         result["rewritten"] = rewritten
         return result
 
