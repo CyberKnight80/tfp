@@ -1,0 +1,17 @@
+digraph data {
+  rankdir=LR; nodesep=0.25; ranksep=0.6; fontname="Helvetica";
+  node [shape=record, style="filled", fillcolor="#fbefb4", fontname="Helvetica", fontsize=11];
+  edge [arrowsize=0.6, color="#8a8f98", fontname="Helvetica", fontsize=9];
+  Account [label="{Account|bootstrap_secret_hash\lcurrent_key_gen\lrotation_new_gen\l}"];
+  App [label="{App|name\lupdated_at\l}"];
+  Environment [label="{Environment|name\llatest_rev\lprotected\l}"];
+  Revision [label="{Revision|rev_number\lblob\lparent_rev\lrollback_of\lkey_gen\l}"];
+  Device [label="{Device|token_hash\ltoken_expires_at\lrevoked_at\lallowed_app / allowed_env\l}"];
+  User [label="{User|name\lrole\lstatus\lkey_gen\l}"];
+  Invitation [label="{Invitation|role\lredeem_hash\lsealed_ak\lexpires_at\l}"];
+  AuditLog [label="{AuditLog|action\lapp_name / env_name\lrev_number\l}"];
+  Services [label="{Services (new)|access, account, auth\lapp, revision, device\luser, rotation, audit\l}", fillcolor="#c6e3f7"];
+  Account -> App; Account -> User; Account -> Device; Account -> Invitation; Account -> AuditLog;
+  App -> Environment; Environment -> Revision; Device -> Revision [label="pushed by"];
+  User -> Device [label="owns"]; User -> Invitation [label="created_by"]; Device -> AuditLog [label="acted"];
+}
