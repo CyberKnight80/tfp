@@ -40,14 +40,10 @@ def load_config(path: Path) -> Config:
         ignore=tuple(raw["ignore"]),
         layer_names=tuple(layer["name"] for layer in layers),
         layer_prefixes={
-            prefix: len(layers) - position
-            for position, layer in enumerate(layers)
-            for prefix in layer["prefixes"]
+            prefix: len(layers) - position for position, layer in enumerate(layers) for prefix in layer["prefixes"]
         },
         category_prefixes={
-            prefix: category
-            for category in CATEGORIES
-            for prefix in raw["categories"].get(category, [])
+            prefix: category for category in CATEGORIES for prefix in raw["categories"].get(category, [])
         },
     )
 

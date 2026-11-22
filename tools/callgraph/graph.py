@@ -29,9 +29,7 @@ def build_graph(root: Path, config: Config) -> Graph:
     resolver = Resolver(index)
     nodes = {}
     for definition in index.functions.values():
-        nodes[definition.qualname] = Node(
-            definition.qualname, definition.module, _label(definition)
-        )
+        nodes[definition.qualname] = Node(definition.qualname, definition.module, _label(definition))
     for info in index.classes.values():
         if info.qualname not in map(_class_of_init, nodes):
             nodes[info.qualname] = Node(

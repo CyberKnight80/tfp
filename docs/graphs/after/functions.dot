@@ -3,7 +3,7 @@ rankdir=TB; nodesep=0.3; ranksep=0.55; fontname="PT Sans"; newrank=true; bgcolor
 node [shape=box, style="filled,rounded", fontname="PT Sans", fontsize=26, color="#161616", fontcolor="#161616"];
 edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 
-{ rank=same; "L6" [shape=plaintext, style="", fontsize=24, label="6 · Консоль и сборка"];
+{ rank=same; "L6" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">6 · Консоль и сборка</TD></TR></TABLE>>];
 "bootstrap.create_api" [label="create_api", fillcolor="#F3DCCB", color="#9C3D0E"];
 "cli._pairs" [label="_pairs", fillcolor="#F3DCCB", color="#9C3D0E"];
 "cli._short" [label="_short", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -36,7 +36,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "cli.Console.do_quit" [label="Console.do_quit", fillcolor="#F3DCCB", color="#9C3D0E"];
 "cli.main" [label="main", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L5" [shape=plaintext, style="", fontsize=24, label="5 · Клиент SDK"];
+{ rank=same; "L5" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">5 · Клиент SDK</TD></TR></TABLE>>];
 "client.DotMage.__init__" [label="DotMage()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "client.DotMage.bootstrap" [label="DotMage.bootstrap", fillcolor="#F3DCCB", color="#9C3D0E"];
 "client.DotMage.enroll" [label="DotMage.enroll", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -73,7 +73,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "client.DotMage.rotate" [label="DotMage.rotate", fillcolor="#F3DCCB", color="#9C3D0E"];
 "client.DotMage.audit" [label="DotMage.audit", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L4" [shape=plaintext, style="", fontsize=24, label="4 · API и инструменты клиента"];
+{ rank=same; "L4" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">4 · API и инструменты клиента</TD></TR></TABLE>>];
 "api.Api.__init__" [label="Api()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "api.Api.init_account" [label="Api.init_account", fillcolor="#F3DCCB", color="#9C3D0E"];
 "api.Api.register_with_bootstrap" [label="Api.register_with_bootstrap", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -123,7 +123,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "client.LockedError" [label="LockedError", fillcolor="#E9E8E2", color="#6B6B66"];
 "client.Session" [label="Session", fillcolor="#E9E8E2", color="#6B6B66"];
 }
-{ rank=same; "L3" [shape=plaintext, style="", fontsize=24, label="3 · Сервисы"];
+{ rank=same; "L3" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">3 · Сервисы</TD></TR></TABLE>>];
 "services.build_services" [label="build_services", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.access_service.AccessService.__init__" [label="AccessService()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.access_service.AccessService.authorize" [label="AccessService.authorize", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -181,7 +181,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "services.user_service.UserService.remove_user" [label="UserService.remove_user", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.Services" [label="Services", fillcolor="#E9E8E2", color="#6B6B66"];
 }
-{ rank=same; "L2" [shape=plaintext, style="", fontsize=24, label="2 · Правила, хранение, шифрование"];
+{ rank=same; "L2" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">2 · Правила, хранение, шифрование</TD></TR></TABLE>>];
 "constructors.new_account" [label="new_account", fillcolor="#E9E8E2", color="#6B6B66"];
 "constructors.new_user" [label="new_user", fillcolor="#E9E8E2", color="#6B6B66"];
 "constructors.new_app" [label="new_app", fillcolor="#E9E8E2", color="#6B6B66"];
@@ -278,7 +278,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "crypto.ContentIntegrityError" [label="ContentIntegrityError", fillcolor="#E9E8E2", color="#6B6B66"];
 "tokens.TokenGenerator" [label="TokenGenerator", fillcolor="#E9E8E2", color="#6B6B66"];
 }
-{ rank=same; "L1" [shape=plaintext, style="", fontsize=24, label="1 · Данные и хранилище"];
+{ rank=same; "L1" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">1 · Данные и хранилище</TD></TR></TABLE>>];
 "db.InMemoryDB.__init__" [label="InMemoryDB()", fillcolor="#E9E8E2", color="#6B6B66"];
 "models._new_uuid" [label="_new_uuid", fillcolor="#F3DCCB", color="#9C3D0E"];
 "settings.utc_now" [label="utc_now", fillcolor="#F3DCCB", color="#9C3D0E"];

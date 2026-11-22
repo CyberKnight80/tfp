@@ -3,7 +3,7 @@ rankdir=TB; nodesep=0.3; ranksep=0.55; fontname="PT Sans"; newrank=true; bgcolor
 node [shape=box, style="filled,rounded", fontname="PT Sans", fontsize=26, color="#161616", fontcolor="#161616"];
 edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 
-{ rank=same; "L8" [shape=plaintext, style="", fontsize=24, label="8 · Консоль"];
+{ rank=same; "L8" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">8 · Консоль</TD></TR></TABLE>>];
 "cli._pairs" [label="_pairs", fillcolor="#F3DCCB", color="#9C3D0E"];
 "cli._short" [label="_short", fillcolor="#F3DCCB", color="#9C3D0E"];
 "cli.Console.__init__" [label="Console()", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -35,7 +35,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "cli.Console.do_quit" [label="Console.do_quit", fillcolor="#F3DCCB", color="#9C3D0E"];
 "cli.main" [label="main", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L7" [shape=plaintext, style="", fontsize=24, label="7 · Клиент SDK"];
+{ rank=same; "L7" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">7 · Клиент SDK</TD></TR></TABLE>>];
 "client.Session.account_key" [label="Session.account_key", fillcolor="#E9E8E2", color="#6B6B66"];
 "client.Session.key_gen" [label="Session.key_gen", fillcolor="#E9E8E2", color="#6B6B66"];
 "client.Session.encrypt" [label="Session.encrypt", fillcolor="#E9E8E2", color="#6B6B66"];
@@ -77,7 +77,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "client.LockedError" [label="LockedError", fillcolor="#E9E8E2", color="#6B6B66"];
 "client.Session" [label="Session", fillcolor="#E9E8E2", color="#6B6B66"];
 }
-{ rank=same; "L6" [shape=plaintext, style="", fontsize=24, label="6 · API (край системы)"];
+{ rank=same; "L6" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">6 · API (край системы)</TD></TR></TABLE>>];
 "api.Api.__init__" [label="Api()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "api.Api._request" [label="Api._request", fillcolor="#F3DCCB", color="#9C3D0E"];
 "api.Api.init_account" [label="Api.init_account", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -109,7 +109,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "api.Api.rotate_complete" [label="Api.rotate_complete", fillcolor="#F3DCCB", color="#9C3D0E"];
 "api.Api.audit" [label="Api.audit", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L5" [shape=plaintext, style="", fontsize=24, label="5 · Сервисы"];
+{ rank=same; "L5" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">5 · Сервисы</TD></TR></TABLE>>];
 "services.account_service.AccountService.__init__" [label="AccountService()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.account_service.AccountService.init_account" [label="AccountService.init_account", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.app_service.AppService.__init__" [label="AppService()", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -158,14 +158,14 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "services.user_service.UserService.change_role" [label="UserService.change_role", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.user_service.UserService.remove_user" [label="UserService.remove_user", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L4" [shape=plaintext, style="", fontsize=24, label="4 · Общие действия и защита доступа"];
+{ rank=same; "L4" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">4 · Общие действия и защита доступа</TD></TR></TABLE>>];
 "auth.require_device_token" [label="require_device_token", fillcolor="#F3DCCB", color="#9C3D0E"];
 "auth.require_role" [label="require_role", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.common.resolve_env" [label="resolve_env", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.common.find_revision" [label="find_revision", fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.common.issue_device" [label="issue_device", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L3" [shape=plaintext, style="", fontsize=24, label="3 · Репозитории"];
+{ rank=same; "L3" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">3 · Репозитории</TD></TR></TABLE>>];
 "repositories.Repository.__init__" [label="Repository()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "repositories.Repository.get" [label="Repository.get", fillcolor="#F3DCCB", color="#9C3D0E"];
 "repositories.Repository.find" [label="Repository.find", fillcolor="#F3DCCB", color="#9C3D0E"];
@@ -183,7 +183,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "repositories.AuditRepository.__init__" [label="AuditRepository()", fillcolor="#F3DCCB", color="#9C3D0E"];
 "repositories.AuditRepository.user_names" [label="AuditRepository.user_names", fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L2" [shape=plaintext, style="", fontsize=24, label="2 · Вычисления и конструкторы"];
+{ rank=same; "L2" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">2 · Вычисления и конструкторы</TD></TR></TABLE>>];
 "calculations.iso" [label="iso", fillcolor="#D8E6DA", color="#2B6338"];
 "calculations.required" [label="required", fillcolor="#D8E6DA", color="#2B6338"];
 "calculations.matches" [label="matches", fillcolor="#D8E6DA", color="#2B6338"];
@@ -273,7 +273,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "crypto.ContentIntegrityError" [label="ContentIntegrityError", fillcolor="#E9E8E2", color="#6B6B66"];
 "tokens.TokenGenerator" [label="TokenGenerator", fillcolor="#E9E8E2", color="#6B6B66"];
 }
-{ rank=same; "L1" [shape=plaintext, style="", fontsize=24, label="1 · Данные"];
+{ rank=same; "L1" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">1 · Данные</TD></TR></TABLE>>];
 "db.InMemoryDB.__init__" [label="InMemoryDB()", fillcolor="#E9E8E2", color="#6B6B66"];
 "models._new_uuid" [label="_new_uuid", fillcolor="#F3DCCB", color="#9C3D0E"];
 "settings.utc_now" [label="utc_now", fillcolor="#F3DCCB", color="#9C3D0E"];

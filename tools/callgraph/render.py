@@ -39,31 +39,27 @@ def modules_dot(graph: Graph, config: Config) -> str:
     for name, group in group_of.items():
         members.setdefault(group, []).append(name)
     layer = {g: max(config.layer_of(n) for n in names) for g, names in members.items()}
-    category = {
-        g: Counter(config.category_of(n) for n in names).most_common(1)[0][0]
-        for g, names in members.items()
-    }
+    category = {g: Counter(config.category_of(n) for n in names).most_common(1)[0][0] for g, names in members.items()}
     bands = _bands(set(layer.values()))
     for group, number in sorted(layer.items()):
         fill, stroke = FILL[category[group]], STROKE[category[group]]
         bands[number].append(f'"{group}" [fillcolor="{fill}", color="{stroke}"];')
     weights = Counter(
-        (group_of[source], group_of[target])
-        for source, target in graph.edges
-        if group_of[source] != group_of[target]
+        (group_of[source], group_of[target]) for source, target in graph.edges if group_of[source] != group_of[target]
     )
-    edges = [
-        f'"{a}" -> "{b}" [label="{count}", color="{_color(layer[a] - layer[b])}"];'
-        for (a, b), count in sorted(weights.items())
-    ]
+    edges = [_module_edge(a, b, count, layer[a] - layer[b]) for (a, b), count in sorted(weights.items())]
     return _digraph(config, bands, edges)
+
+
+def _module_edge(source: str, target: str, count: int, length: int) -> str:
+    """Only short arrows carry their call count: on long ones it would sit mid-way between layers."""
+    label = f'label="{count}", ' if length < 2 else ""
+    return f'"{source}" -> "{target}" [{label}color="{_color(length)}"];'
 
 
 def _groups(graph: Graph, config: Config) -> dict[str, str]:
     """Modules of one package on one layer are drawn as a single node."""
-    modules = {
-        (node.module, config.layer_of(name)) for name, node in graph.nodes.items()
-    }
+    modules = {(node.module, config.layer_of(name)) for name, node in graph.nodes.items()}
     size = Counter((module.split(".")[0], layer) for module, layer in modules)
     group_of = {}
     for name, node in graph.nodes.items():
@@ -85,9 +81,8 @@ def _digraph(config: Config, bands: dict[int, list[str]], edges: list[str]) -> s
     lines = ["digraph calls {", HEADER]
     for number, nodes in bands.items():
         label = f"{number} · {config.layer_name(number)}"
-        lines.append(
-            f'{{ rank=same; "L{number}" [shape=plaintext, style="", fontsize=24, label="{label}"];'
-        )
+        cell = f'<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">{label}</TD></TR></TABLE>>'
+        lines.append(f'{{ rank=same; "L{number}" [shape=plaintext, style="", fontsize=24, label={cell}];')
         lines += nodes + ["}"]
     ranks = [f'"L{number}"' for number in bands]
     lines.append(" -> ".join(ranks) + " [style=invis];")

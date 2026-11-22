@@ -3,68 +3,68 @@ rankdir=TB; nodesep=0.3; ranksep=0.55; fontname="PT Sans"; newrank=true; bgcolor
 node [shape=box, style="filled,rounded", fontname="PT Sans", fontsize=26, color="#161616", fontcolor="#161616"];
 edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 
-{ rank=same; "L8" [shape=plaintext, style="", fontsize=24, label="8 · Консоль"];
+{ rank=same; "L8" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">8 · Консоль</TD></TR></TABLE>>];
 "cli" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L7" [shape=plaintext, style="", fontsize=24, label="7 · Клиент SDK"];
+{ rank=same; "L7" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">7 · Клиент SDK</TD></TR></TABLE>>];
 "client" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L6" [shape=plaintext, style="", fontsize=24, label="6 · API (край системы)"];
+{ rank=same; "L6" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">6 · API (край системы)</TD></TR></TABLE>>];
 "api" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L5" [shape=plaintext, style="", fontsize=24, label="5 · Сервисы"];
+{ rank=same; "L5" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">5 · Сервисы</TD></TR></TABLE>>];
 "services" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L4" [shape=plaintext, style="", fontsize=24, label="4 · Общие действия и защита доступа"];
+{ rank=same; "L4" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">4 · Общие действия и защита доступа</TD></TR></TABLE>>];
 "auth" [fillcolor="#F3DCCB", color="#9C3D0E"];
 "services.common" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L3" [shape=plaintext, style="", fontsize=24, label="3 · Репозитории"];
+{ rank=same; "L3" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">3 · Репозитории</TD></TR></TABLE>>];
 "repositories" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L2" [shape=plaintext, style="", fontsize=24, label="2 · Вычисления и конструкторы"];
+{ rank=same; "L2" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">2 · Вычисления и конструкторы</TD></TR></TABLE>>];
 "calculations" [fillcolor="#D8E6DA", color="#2B6338"];
 "constructors" [fillcolor="#E9E8E2", color="#6B6B66"];
 "crypto" [fillcolor="#D8E6DA", color="#2B6338"];
 "dotenv" [fillcolor="#D8E6DA", color="#2B6338"];
 "tokens" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
-{ rank=same; "L1" [shape=plaintext, style="", fontsize=24, label="1 · Данные"];
+{ rank=same; "L1" [shape=plaintext, style="", fontsize=24, label=<<TABLE BORDER="0" CELLBORDER="0"><TR><TD WIDTH="380" ALIGN="RIGHT">1 · Данные</TD></TR></TABLE>>];
 "db" [fillcolor="#E9E8E2", color="#6B6B66"];
 "models" [fillcolor="#E9E8E2", color="#6B6B66"];
 "settings" [fillcolor="#F3DCCB", color="#9C3D0E"];
 }
 "L8" -> "L7" -> "L6" -> "L5" -> "L4" -> "L3" -> "L2" -> "L1" [style=invis];
-"api" -> "auth" [label="2", color="#B42318"];
-"api" -> "calculations" [label="2", color="#B42318"];
-"api" -> "repositories" [label="6", color="#B42318"];
+"api" -> "auth" [color="#B42318"];
+"api" -> "calculations" [color="#B42318"];
+"api" -> "repositories" [color="#B42318"];
 "api" -> "services" [label="36", color="#77776F"];
-"api" -> "settings" [label="2", color="#B42318"];
-"api" -> "tokens" [label="1", color="#B42318"];
-"auth" -> "calculations" [label="5", color="#B42318"];
+"api" -> "settings" [color="#B42318"];
+"api" -> "tokens" [color="#B42318"];
+"auth" -> "calculations" [color="#B42318"];
 "auth" -> "repositories" [label="3", color="#77776F"];
-"auth" -> "tokens" [label="1", color="#B42318"];
+"auth" -> "tokens" [color="#B42318"];
 "calculations" -> "crypto" [label="1", color="#77776F"];
 "calculations" -> "models" [label="1", color="#77776F"];
 "calculations" -> "tokens" [label="1", color="#77776F"];
-"cli" -> "api" [label="3", color="#B42318"];
+"cli" -> "api" [color="#B42318"];
 "cli" -> "client" [label="37", color="#77776F"];
-"cli" -> "crypto" [label="3", color="#B42318"];
-"cli" -> "db" [label="1", color="#B42318"];
+"cli" -> "crypto" [color="#B42318"];
+"cli" -> "db" [color="#B42318"];
 "client" -> "api" [label="28", color="#77776F"];
-"client" -> "calculations" [label="4", color="#B42318"];
-"client" -> "crypto" [label="7", color="#B42318"];
-"client" -> "dotenv" [label="3", color="#B42318"];
-"client" -> "tokens" [label="1", color="#B42318"];
+"client" -> "calculations" [color="#B42318"];
+"client" -> "crypto" [color="#B42318"];
+"client" -> "dotenv" [color="#B42318"];
+"client" -> "tokens" [color="#B42318"];
 "constructors" -> "calculations" [label="2", color="#77776F"];
 "constructors" -> "models" [label="10", color="#77776F"];
 "repositories" -> "calculations" [label="2", color="#77776F"];
-"services" -> "calculations" [label="57", color="#B42318"];
-"services" -> "constructors" [label="30", color="#B42318"];
-"services" -> "models" [label="2", color="#B42318"];
-"services" -> "repositories" [label="52", color="#B42318"];
+"services" -> "calculations" [color="#B42318"];
+"services" -> "constructors" [color="#B42318"];
+"services" -> "models" [color="#B42318"];
+"services" -> "repositories" [color="#B42318"];
 "services" -> "services.common" [label="11", color="#77776F"];
-"services" -> "tokens" [label="3", color="#B42318"];
-"services.common" -> "calculations" [label="2", color="#B42318"];
+"services" -> "tokens" [color="#B42318"];
+"services.common" -> "calculations" [color="#B42318"];
 "services.common" -> "repositories" [label="3", color="#77776F"];
 }

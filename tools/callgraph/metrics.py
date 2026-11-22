@@ -11,10 +11,7 @@ LOWEST_LAYERS = 2
 
 
 def arrow_lengths(graph: Graph, config: Config) -> dict[tuple[str, str], int]:
-    return {
-        (source, target): config.layer_of(source) - config.layer_of(target)
-        for source, target in graph.edges
-    }
+    return {(source, target): config.layer_of(source) - config.layer_of(target) for source, target in graph.edges}
 
 
 def computed_levels(graph: Graph) -> dict[str, int]:

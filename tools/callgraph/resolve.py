@@ -64,9 +64,7 @@ class Resolver:
         ctx = Context(definition.module, definition.owner, {})
         args = definition.node.args
         for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs]:
-            if arg.annotation and (
-                cls := self.index.class_of(definition.module, arg.annotation)
-            ):
+            if arg.annotation and (cls := self.index.class_of(definition.module, arg.annotation)):
                 ctx.types[arg.arg] = cls
         for _ in range(2):
             for stmt in ast.walk(definition.node):
@@ -83,9 +81,7 @@ class Resolver:
     def _learn_class_fields(self) -> None:
         for info in self.index.classes.values():
             for stmt in info.node.body:
-                if isinstance(stmt, ast.AnnAssign) and isinstance(
-                    stmt.target, ast.Name
-                ):
+                if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
                     if cls := self.index.class_of(info.module, stmt.annotation):
                         info.attrs[stmt.target.id] = cls
 
@@ -94,9 +90,7 @@ class Resolver:
             func = func.value
         if isinstance(func, ast.Name):
             found = self.index.lookup(ctx.module, func.id)
-            return (
-                found if found in self.index.classes else self.index.returns.get(found)
-            )
+            return found if found in self.index.classes else self.index.returns.get(found)
         if isinstance(func, ast.Attribute):
             owner = self.infer(func.value, ctx)
             method = owner and self.index.find_method(owner, func.attr)
@@ -108,9 +102,7 @@ class Resolver:
             case ast.Assign(targets=[ast.Name(id=name)], value=value):
                 found = self.infer(value, ctx)
             case ast.AnnAssign(target=ast.Name(id=name), annotation=note, value=value):
-                found = self.index.class_of(ctx.module, note) or (
-                    value and self.infer(value, ctx)
-                )
+                found = self.index.class_of(ctx.module, note) or (value and self.infer(value, ctx))
             case _:
                 return
         if found:
@@ -133,9 +125,7 @@ class Resolver:
                     annotation=note,
                     value=value,
                 ):
-                    found = self.index.class_of(ctx.module, note) or (
-                        value and self.infer(value, ctx)
-                    )
+                    found = self.index.class_of(ctx.module, note) or (value and self.infer(value, ctx))
                 case _:
                     continue
             if found:
@@ -190,9 +180,7 @@ class _Edges(ast.NodeVisitor):
         return self.index.find_method(owner, node.attr)
 
     def _note_unresolved(self, node: ast.Attribute) -> None:
-        methods = {
-            name for info in self.index.classes.values() for name in info.methods
-        }
+        methods = {name for info in self.index.classes.values() for name in info.methods}
         if node.attr in methods:
             self.resolver.unresolved.add((self.ctx.module, node.attr))
 

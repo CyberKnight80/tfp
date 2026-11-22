@@ -22,9 +22,7 @@ def main(package: str, config_path: str, out_dir: str) -> None:
         dot.write_text(render(graph, config))
         subprocess.run(["dot", "-Tsvg", dot, "-o", dot.with_suffix(".svg")], check=True)
     metrics = measure(graph, config)
-    (out / "metrics.json").write_text(
-        json.dumps(metrics, indent=2, ensure_ascii=False) + "\n"
-    )
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(metrics, indent=2, ensure_ascii=False))
     print("unresolved:", sorted(graph.unresolved), file=sys.stderr)
 
