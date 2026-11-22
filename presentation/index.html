@@ -31,9 +31,8 @@ aside{display:none}
 .split{display:flex;gap:64px;align-items:flex-start;flex:1}
 .col{flex:1}.col.text{display:flex;flex-direction:column;gap:24px;flex:.8}
 .col.fig{flex:1.2}
-.fig svg{width:100%;height:auto;max-height:760px;display:block}
+.fig svg{display:block}
 .fig.wide{flex:1;display:flex;justify-content:center;align-items:center;min-height:0}
-.fig.wide svg{width:auto;max-width:1664px;height:auto;max-height:690px}
 .legend{font-size:28px;line-height:1.4;color:var(--cap)}
 .legend i{display:inline-block;width:22px;height:22px;margin:0 10px 0 28px;vertical-align:-3px;border:2px solid var(--ink)}
 .legend i:first-child{margin-left:0}
@@ -79,7 +78,7 @@ td.mono{font-size:30px}
 <section class="slide " id="about"><h2><span class="num">1.1</span>  Приложение и структуры данных</h2><div class="split"><div class="col text"><p>dotmage-lite хранит <span class="mono">.env</span>-файлы команды. Шифрование на клиенте, сервер видит только зашифрованный blob.</p>
 <p>Восемь сущностей, 269 функций и классов, около трёх тысяч строк.</p>
 <p><b>До и после.</b> Сущности предметной области не менялись. Добавилась одна структура: <span class="calc">Services</span>, неизменяемый набор сервисов, который строит <span class="mono">build_services</span>.</p></div>
-<div class="col fig"><svg
+<div class="col fig"><svg width="960" height="307"
  viewBox="0.00 0.00 1060.00 339.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 334.73)">
 <title>data</title>
@@ -237,7 +236,7 @@ td.mono{font-size:30px}
 </g>
 </svg>
 </div></div><p class="page"></p><aside>Приложение хранит env-файлы команды. Значения шифруются на клиенте, сервер видит только blob. В модели восемь сущностей: аккаунт, приложения, окружения, ревизии, устройства, пользователи, приглашения и журнал аудита. На схеме они связаны так же, как и до изменений. Единственная новая структура на схеме выделена зелёным: это Services, неизменяемый набор сервисов. Остальные структуры данных я не менял, потому что задача была про слои, а не про модель.</aside></section>
-<section class="slide " id="before"><h2><span class="num">1.2</span>  Граф вызовов до</h2><div class="fig wide"><svg
+<section class="slide " id="before"><h2><span class="num">1.2</span>  Граф вызовов до</h2><div class="fig wide"><svg width="1382" height="690"
  viewBox="0.00 0.00 1546.00 772.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 768)">
 <title>calls</title>
@@ -654,7 +653,7 @@ settings: Settings = Settings(),
 tokens: TokenGenerator = TokenGenerator(),</pre></div><div><p class="cap">после</p><pre class="code"><span class="new">clock: Callable[[], datetime],</span>
 <span class="new">settings: Settings,</span>
 <span class="new">tokens: TokenGenerator,</span></pre></div></div></div><p class="page"></p><aside>Пятое изменение. Консоль сама создавала хранилище и Api. Теперь это делает функция create_api в корне композиции, консоль зависит только от неё и от клиента. Шестое изменение. У Api были значения по умолчанию для часов, настроек и генератора токенов, поэтому он импортировал settings и tokens с самого низа системы. Теперь они приходят из корня композиции, а обработчик Api делает две вещи: авторизует запрос и вызывает сервис. Это шаблон несложной реализации.</aside></section>
-<section class="slide " id="after"><h2><span class="num">3.1</span>  Граф вызовов после</h2><div class="fig wide"><svg
+<section class="slide " id="after"><h2><span class="num">3.1</span>  Граф вызовов после</h2><div class="fig wide"><svg width="1664" height="660"
  viewBox="0.00 0.00 1424.00 565.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 561)">
 <title>calls</title>

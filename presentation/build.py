@@ -12,10 +12,14 @@ GRAPHS = ROOT / "docs" / "graphs"
 NBSP = " "
 
 
-def svg(path: Path) -> str:
+def svg(path: Path, box: tuple[int, int]) -> str:
+    """Inline svg with explicit pixel size, so every browser lays it out the same way."""
     text = path.read_text()
     text = text[text.index("<svg") :]
-    return re.sub(r'<svg width="[^"]*" height="[^"]*"', "<svg", text, count=1)
+    width, height = map(float, re.search(r'viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"', text).groups())
+    scale = min(box[0] / width, box[1] / height)
+    size = f'<svg width="{width * scale:.0f}" height="{height * scale:.0f}"'
+    return re.sub(r'<svg width="[^"]*" height="[^"]*"', size, text, count=1)
 
 
 def code(source: str, mark: str = "") -> str:
@@ -63,14 +67,14 @@ def slides() -> list[dict]:
             f"""<div class="split"><div class="col text"><p>dotmage-lite хранит <span class="mono">.env</span>-файлы команды. Шифрование на клиенте, сервер видит только зашифрованный blob.</p>
 <p>Восемь сущностей, {before["nodes"]} функций и классов, около трёх тысяч строк.</p>
 <p><b>До и после.</b> Сущности предметной области не менялись. Добавилась одна структура: <span class="calc">Services</span>, неизменяемый набор сервисов, который строит <span class="mono">build_services</span>.</p></div>
-<div class="col fig">{svg(GRAPHS / "data.svg")}</div></div>""",
+<div class="col fig">{svg(GRAPHS / "data.svg", (960, 640))}</div></div>""",
             "Приложение хранит env-файлы команды. Значения шифруются на клиенте, сервер видит только blob. В модели восемь сущностей: аккаунт, приложения, окружения, ревизии, устройства, пользователи, приглашения и журнал аудита. На схеме они связаны так же, как и до изменений. Единственная новая структура на схеме выделена зелёным: это Services, неизменяемый набор сервисов. Остальные структуры данных я не менял, потому что задача была про слои, а не про модель.",
         ),
         slide(
             "before",
             "1.2",
             "Граф вызовов до",
-            f"""<div class="fig wide">{svg(GRAPHS / "before" / "modules.svg")}</div>
+            f"""<div class="fig wide">{svg(GRAPHS / "before" / "modules.svg", (1664, 690))}</div>
 <p class="legend"><i class="a"></i>действие<i class="c"></i>вычисление<i class="d"></i>данные<i class="l"></i>стрелка длиннее одного слоя. Число на стрелке: сколько вызовов. Граф всех {before["nodes"]} функций: <span class="mono">docs/graphs/before/functions.svg</span></p>""",
             "Это граф вызовов до изменений. Для читаемости функции сгруппированы по модулям, на стрелке число вызовов. Полный граф всех двухсот шестидесяти девяти функций лежит в репозитории. Цвет узла показывает категорию: оранжевый действие, зелёный вычисление, серый данные. Красные стрелки идут через один слой или больше. Их много: сервисы идут мимо слоя общих действий прямо в репозитории и вычисления, клиент и консоль знают про crypto.",
         ),
@@ -176,7 +180,7 @@ def slides() -> list[dict]:
             "after",
             "3.1",
             "Граф вызовов после",
-            f"""<div class="fig wide">{svg(GRAPHS / "after" / "modules.svg")}</div>
+            f"""<div class="fig wide">{svg(GRAPHS / "after" / "modules.svg", (1664, 690))}</div>
 <p class="legend"><i class="a"></i>действие<i class="c"></i>вычисление<i class="d"></i>данные<i class="l"></i>стрелка длиннее одного слоя. Репозитории, правила, конструкторы и шифрование лежат на одном слое под сервисами. Полный граф: <span class="mono">docs/graphs/after/functions.svg</span></p>""",
             "Это тот же граф после изменений. Слоёв стало шесть. Репозитории, правила предметной области, конструкторы и шифрование лежат на одном слое прямо под сервисами, и сервисы теперь не обходят промежуточный слой. Красных стрелок почти нет. Те, что остались, идут в основном от корня композиции bootstrap: он по определению видит все слои.",
         ),
@@ -253,9 +257,8 @@ aside{display:none}
 .split{display:flex;gap:64px;align-items:flex-start;flex:1}
 .col{flex:1}.col.text{display:flex;flex-direction:column;gap:24px;flex:.8}
 .col.fig{flex:1.2}
-.fig svg{width:100%;height:auto;max-height:760px;display:block}
+.fig svg{display:block}
 .fig.wide{flex:1;display:flex;justify-content:center;align-items:center;min-height:0}
-.fig.wide svg{width:auto;max-width:1664px;height:auto;max-height:690px}
 .legend{font-size:28px;line-height:1.4;color:var(--cap)}
 .legend i{display:inline-block;width:22px;height:22px;margin:0 10px 0 28px;vertical-align:-3px;border:2px solid var(--ink)}
 .legend i:first-child{margin-left:0}
