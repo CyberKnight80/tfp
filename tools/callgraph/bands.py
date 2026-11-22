@@ -154,7 +154,7 @@ def _edges(graph: Graph, config: Config, boxes: dict, lengths: dict) -> list[str
 
     order = {"data": 0, "near": 1, "skip1": 2, "skip2": 3}
     paths = []
-    for edge in sorted(graph.edges, key=lambda e: order[kind(e)]):
+    for edge in sorted(graph.edges, key=lambda e: (order[kind(e)], e)):
         style = kind(edge)
         color, width, opacity, dash = EDGE_STYLES[style]
         marker = f' marker-end="url(#a-{style})"' if style in ("skip1", "skip2") else ""

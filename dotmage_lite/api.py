@@ -12,12 +12,14 @@ generator arrive here from the composition root (bootstrap.py).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.services import build_services
-from dotmage_lite.settings import Settings
-from dotmage_lite.tokens import TokenGenerator
+
+if TYPE_CHECKING:
+    from dotmage_lite.db import InMemoryDB
+    from dotmage_lite.settings import Settings
+    from dotmage_lite.tokens import TokenGenerator
 
 
 class Api:
