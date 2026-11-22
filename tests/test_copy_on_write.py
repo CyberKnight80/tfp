@@ -8,9 +8,8 @@ from datetime import datetime, timezone
 
 from dotmage_lite import constructors as make
 from dotmage_lite import crypto
-from dotmage_lite.api import Api
+from dotmage_lite.bootstrap import create_api
 from dotmage_lite.client import DotMage
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.domain import team, updates
 
 NOW = datetime(2026, 10, 26, 12, 0, tzinfo=timezone.utc)
@@ -48,7 +47,7 @@ class SnapshotTest(unittest.TestCase):
     change it behind the reader's back (they did when entities were mutable)."""
 
     def test_snapshot_survives_push(self):
-        api = Api(InMemoryDB())
+        api = create_api()
         secret = api.init_account("alice")["bootstrap_secret"]
         alice = DotMage(api, "alice-laptop")
         alice.bootstrap(secret, crypto.generate_account_key())

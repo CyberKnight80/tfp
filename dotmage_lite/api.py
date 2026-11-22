@@ -6,7 +6,7 @@ narrow it down to an Actor — is done by `AccessService.authorize`; what is lef
 in each handler is the call to the service with explicit arguments.
 
 This is the edge of the system: the clock, the settings and the token
-generator are injected here and nowhere else.
+generator arrive here from the composition root (bootstrap.py).
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Callable
 
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.services import build_services
-from dotmage_lite.settings import Settings, utc_now
+from dotmage_lite.settings import Settings
 from dotmage_lite.tokens import TokenGenerator
 
 
@@ -25,9 +25,9 @@ class Api:
         self,
         db: InMemoryDB,
         *,
-        clock: Callable[[], datetime] = utc_now,
-        settings: Settings = Settings(),
-        tokens: TokenGenerator = TokenGenerator(),
+        clock: Callable[[], datetime],
+        settings: Settings,
+        tokens: TokenGenerator,
     ) -> None:
         self.db = db
         self.clock = clock

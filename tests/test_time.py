@@ -12,9 +12,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from dotmage_lite import crypto
-from dotmage_lite.api import Api
+from dotmage_lite.bootstrap import create_api
 from dotmage_lite.client import DotMage
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     EnrollmentTokenExpiredError,
     InvitationInvalidError,
@@ -53,9 +52,8 @@ def counting_tokens() -> TokenGenerator:
 class TimeTest(unittest.TestCase):
     def setUp(self) -> None:
         self.clock = FakeClock()
-        self.api = Api(
-            InMemoryDB(), clock=self.clock, tokens=counting_tokens(),
-            settings=Settings(token_ttl_seconds=3600),
+        self.api = create_api(
+            clock=self.clock, tokens=counting_tokens(), settings=Settings(token_ttl_seconds=3600)
         )
         secret = self.api.init_account("alice")["bootstrap_secret"]
         self.alice = DotMage(self.api, "alice-laptop")

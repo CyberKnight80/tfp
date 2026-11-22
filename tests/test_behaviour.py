@@ -11,9 +11,8 @@ import unittest
 from pathlib import Path
 
 from dotmage_lite import crypto
-from dotmage_lite.api import Api
+from dotmage_lite.bootstrap import create_api
 from dotmage_lite.client import DotMage
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     AppExistsError,
     AppOrEnvNotFoundError,
@@ -35,7 +34,7 @@ from dotmage_lite.exceptions import (
 
 class VaultTestCase(unittest.TestCase):
     def setUp(self) -> None:
-        self.api = Api(InMemoryDB())
+        self.api = create_api()
         init = self.api.init_account("alice")
         self.bootstrap_secret = init["bootstrap_secret"]
         self.alice = DotMage(self.api, "alice-laptop")
@@ -277,7 +276,7 @@ class ConsoleTest(unittest.TestCase):
         stdin = io.StringIO(script.read_text(encoding="utf-8"))
         stdin.isatty = lambda: False
         console = Console(stdin=stdin, stdout=out)
-        console.api = Api(InMemoryDB())
+        console.api = create_api()
         console.cmdloop()
         text = out.getvalue()
         self.assertIn("Conflict: server is at rev 3, you pushed on top of rev 2", text)

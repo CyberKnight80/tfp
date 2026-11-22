@@ -24,6 +24,7 @@ class Resolver:
     def __init__(self, index: Index) -> None:
         self.index = index
         self.unresolved: set[tuple[str, str]] = set()
+        self._learn_class_fields()
         for _ in range(2):
             for definition in index.functions.values():
                 self._learn(definition)
@@ -33,7 +34,9 @@ class Resolver:
             case ast.Name(id="self"):
                 return ctx.cls
             case ast.Name(id=name):
-                return ctx.types.get(name)
+                return ctx.types.get(name) or self._class_named(name, ctx)
+            case ast.IfExp(body=body, orelse=orelse):
+                return self.infer(body, ctx) or self.infer(orelse, ctx)
             case ast.Attribute(value=value, attr=attr):
                 owner = self.infer(value, ctx)
                 return self.index.attr_type(owner, attr) if owner else None
@@ -72,6 +75,19 @@ class Resolver:
 
     def constructor(self, cls: str) -> str:
         return self.index.find_method(cls, "__init__") or cls
+
+    def _class_named(self, name: str, ctx: Context) -> str | None:
+        found = self.index.lookup(ctx.module, name)
+        return found if found in self.index.classes else None
+
+    def _learn_class_fields(self) -> None:
+        for info in self.index.classes.values():
+            for stmt in info.node.body:
+                if isinstance(stmt, ast.AnnAssign) and isinstance(
+                    stmt.target, ast.Name
+                ):
+                    if cls := self.index.class_of(info.module, stmt.annotation):
+                        info.attrs[stmt.target.id] = cls
 
     def _returned(self, func: ast.expr, ctx: Context) -> str | None:
         if isinstance(func, ast.Subscript):

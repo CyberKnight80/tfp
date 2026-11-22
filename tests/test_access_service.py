@@ -6,9 +6,8 @@ import unittest
 from datetime import datetime, timezone
 
 from dotmage_lite import crypto
-from dotmage_lite.api import Api
+from dotmage_lite.bootstrap import create_api
 from dotmage_lite.client import DotMage
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import (
     DeviceScopeError,
     InvalidTokenError,
@@ -21,7 +20,7 @@ NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 class AccessServiceTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.api = Api(InMemoryDB(), clock=lambda: NOW)
+        self.api = create_api(clock=lambda: NOW)
         secret = self.api.init_account("alice")["bootstrap_secret"]
         self.alice = DotMage(self.api, "alice")
         self.alice.bootstrap(secret, crypto.generate_account_key())
