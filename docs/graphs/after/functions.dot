@@ -1,5 +1,5 @@
 digraph calls {
-rankdir=TB; nodesep=0.3; ranksep=0.9; fontname="PT Sans"; newrank=true; bgcolor="#FCFCFA";
+rankdir=TB; nodesep=0.3; ranksep=0.55; fontname="PT Sans"; newrank=true; bgcolor="#FCFCFA";
 node [shape=box, style="filled,rounded", fontname="PT Sans", fontsize=26, color="#161616", fontcolor="#161616"];
 edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 

@@ -12,7 +12,7 @@ FILL = {"action": "#F3DCCB", "calculation": "#D8E6DA", "data": "#E9E8E2"}
 STROKE = {"action": "#9C3D0E", "calculation": "#2B6338", "data": "#6B6B66"}
 LONG, UPWARD, NORMAL = "#B42318", "#5B3FA6", "#77776F"
 HEADER = (
-    'rankdir=TB; nodesep=0.3; ranksep=0.9; fontname="PT Sans"; newrank=true; bgcolor="#FCFCFA";\n'
+    'rankdir=TB; nodesep=0.3; ranksep=0.55; fontname="PT Sans"; newrank=true; bgcolor="#FCFCFA";\n'
     'node [shape=box, style="filled,rounded", fontname="PT Sans", fontsize=26, color="#161616", fontcolor="#161616"];\n'
     'edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];\n'
 )
