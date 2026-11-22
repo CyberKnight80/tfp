@@ -8,12 +8,13 @@ from tools.callgraph.config import Config
 from tools.callgraph.graph import Graph
 from tools.callgraph.metrics import arrow_lengths
 
-FILL = {"action": "#f8c9c4", "calculation": "#c6e3f7", "data": "#fbefb4"}
-LONG, UPWARD, NORMAL = "#d62728", "#7b2cbf", "#8a8f98"
+FILL = {"action": "#F3DCCB", "calculation": "#D8E6DA", "data": "#E9E8E2"}
+STROKE = {"action": "#9C3D0E", "calculation": "#2B6338", "data": "#6B6B66"}
+LONG, UPWARD, NORMAL = "#B42318", "#5B3FA6", "#77776F"
 HEADER = (
-    'rankdir=TB; nodesep=0.12; ranksep=0.7; fontname="Helvetica"; newrank=true;\n'
-    'node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10];\n'
-    "edge [arrowsize=0.6];\n"
+    'rankdir=TB; nodesep=0.3; ranksep=0.9; fontname="PT Sans"; newrank=true; bgcolor="#FCFCFA";\n'
+    'node [shape=box, style="filled,rounded", fontname="PT Sans", fontsize=26, color="#161616", fontcolor="#161616"];\n'
+    'edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];\n'
 )
 
 
@@ -23,7 +24,7 @@ def functions_dot(graph: Graph, config: Config) -> str:
     for name, node in graph.nodes.items():
         fill = FILL[config.category_of(name)]
         bands[config.layer_of(name)].append(
-            f'"{name}" [label="{node.label}", fillcolor="{fill}"];'
+            f'"{name}" [label="{node.label}", fillcolor="{fill}", color="{STROKE[config.category_of(name)]}"];'
         )
     edges = [
         f'"{source}" -> "{target}" [color="{_color(lengths[source, target])}"];'
@@ -33,31 +34,43 @@ def functions_dot(graph: Graph, config: Config) -> str:
 
 
 def modules_dot(graph: Graph, config: Config) -> str:
-    module_of = {name: node.module for name, node in graph.nodes.items()}
-    layer = {module: config.layer_of(name) for name, module in module_of.items()}
-    layer = {
-        module: max(config.layer_of(n) for n, m in module_of.items() if m == module)
-        for module in layer
-    }
+    group_of = _groups(graph, config)
+    members: dict[str, list[str]] = {}
+    for name, group in group_of.items():
+        members.setdefault(group, []).append(name)
+    layer = {g: max(config.layer_of(n) for n in names) for g, names in members.items()}
     category = {
-        module: Counter(
-            config.category_of(n) for n, m in module_of.items() if m == module
-        ).most_common(1)[0][0]
-        for module in layer
+        g: Counter(config.category_of(n) for n in names).most_common(1)[0][0]
+        for g, names in members.items()
     }
     bands = _bands(set(layer.values()))
-    for module, number in sorted(layer.items()):
-        bands[number].append(f'"{module}" [fillcolor="{FILL[category[module]]}"];')
+    for group, number in sorted(layer.items()):
+        fill, stroke = FILL[category[group]], STROKE[category[group]]
+        bands[number].append(f'"{group}" [fillcolor="{fill}", color="{stroke}"];')
     weights = Counter(
-        (module_of[source], module_of[target])
+        (group_of[source], group_of[target])
         for source, target in graph.edges
-        if module_of[source] != module_of[target]
+        if group_of[source] != group_of[target]
     )
     edges = [
-        f'"{a}" -> "{b}" [label="{count}", fontsize=9, color="{_color(layer[a] - layer[b])}"];'
+        f'"{a}" -> "{b}" [label="{count}", color="{_color(layer[a] - layer[b])}"];'
         for (a, b), count in sorted(weights.items())
     ]
     return _digraph(config, bands, edges)
+
+
+def _groups(graph: Graph, config: Config) -> dict[str, str]:
+    """Modules of one package on one layer are drawn as a single node."""
+    modules = {
+        (node.module, config.layer_of(name)) for name, node in graph.nodes.items()
+    }
+    size = Counter((module.split(".")[0], layer) for module, layer in modules)
+    group_of = {}
+    for name, node in graph.nodes.items():
+        package = node.module.split(".")[0]
+        crowded = size[package, config.layer_of(name)] > 1
+        group_of[name] = package if crowded else node.module
+    return group_of
 
 
 def _bands(numbers: set[int]) -> dict[int, list[str]]:
@@ -73,7 +86,7 @@ def _digraph(config: Config, bands: dict[int, list[str]], edges: list[str]) -> s
     for number, nodes in bands.items():
         label = f"{number} · {config.layer_name(number)}"
         lines.append(
-            f'{{ rank=same; "L{number}" [shape=plaintext, style="", fontsize=12, label="{label}"];'
+            f'{{ rank=same; "L{number}" [shape=plaintext, style="", fontsize=24, label="{label}"];'
         )
         lines += nodes + ["}"]
     ranks = [f'"L{number}"' for number in bands]
