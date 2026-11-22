@@ -1,0 +1,109 @@
+digraph calls {
+rankdir=TB; nodesep=0.12; ranksep=0.7; fontname="Helvetica"; newrank=true;
+node [shape=box, style="filled,rounded", fontname="Helvetica", fontsize=10];
+edge [arrowsize=0.6];
+
+{ rank=same; "L8" [shape=plaintext, style="", fontsize=12, label="8 · Консоль"];
+"cli" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L7" [shape=plaintext, style="", fontsize=12, label="7 · Клиент SDK"];
+"client" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L6" [shape=plaintext, style="", fontsize=12, label="6 · API (край системы)"];
+"api" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L5" [shape=plaintext, style="", fontsize=12, label="5 · Сервисы"];
+"services.account_service" [fillcolor="#f8c9c4"];
+"services.app_service" [fillcolor="#f8c9c4"];
+"services.audit_service" [fillcolor="#f8c9c4"];
+"services.auth_service" [fillcolor="#f8c9c4"];
+"services.device_service" [fillcolor="#f8c9c4"];
+"services.revision_service" [fillcolor="#f8c9c4"];
+"services.rotation_service" [fillcolor="#f8c9c4"];
+"services.user_service" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L4" [shape=plaintext, style="", fontsize=12, label="4 · Общие действия и защита доступа"];
+"auth" [fillcolor="#f8c9c4"];
+"services.common" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L3" [shape=plaintext, style="", fontsize=12, label="3 · Репозитории"];
+"repositories" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L2" [shape=plaintext, style="", fontsize=12, label="2 · Вычисления и конструкторы"];
+"calculations" [fillcolor="#c6e3f7"];
+"constructors" [fillcolor="#fbefb4"];
+"crypto" [fillcolor="#c6e3f7"];
+"dotenv" [fillcolor="#c6e3f7"];
+"tokens" [fillcolor="#f8c9c4"];
+}
+{ rank=same; "L1" [shape=plaintext, style="", fontsize=12, label="1 · Данные"];
+"db" [fillcolor="#fbefb4"];
+"models" [fillcolor="#fbefb4"];
+"settings" [fillcolor="#f8c9c4"];
+}
+"L8" -> "L7" -> "L6" -> "L5" -> "L4" -> "L3" -> "L2" -> "L1" [style=invis];
+"api" -> "auth" [label="2", fontsize=9, color="#d62728"];
+"api" -> "calculations" [label="2", fontsize=9, color="#d62728"];
+"api" -> "repositories" [label="6", fontsize=9, color="#d62728"];
+"api" -> "services.account_service" [label="2", fontsize=9, color="#8a8f98"];
+"api" -> "services.app_service" [label="7", fontsize=9, color="#8a8f98"];
+"api" -> "services.audit_service" [label="2", fontsize=9, color="#8a8f98"];
+"api" -> "services.auth_service" [label="3", fontsize=9, color="#8a8f98"];
+"api" -> "services.device_service" [label="5", fontsize=9, color="#8a8f98"];
+"api" -> "services.revision_service" [label="5", fontsize=9, color="#8a8f98"];
+"api" -> "services.rotation_service" [label="5", fontsize=9, color="#8a8f98"];
+"api" -> "services.user_service" [label="7", fontsize=9, color="#8a8f98"];
+"api" -> "settings" [label="2", fontsize=9, color="#d62728"];
+"api" -> "tokens" [label="1", fontsize=9, color="#d62728"];
+"auth" -> "calculations" [label="5", fontsize=9, color="#d62728"];
+"auth" -> "repositories" [label="3", fontsize=9, color="#8a8f98"];
+"auth" -> "tokens" [label="1", fontsize=9, color="#d62728"];
+"calculations" -> "crypto" [label="1", fontsize=9, color="#8a8f98"];
+"calculations" -> "models" [label="1", fontsize=9, color="#8a8f98"];
+"calculations" -> "tokens" [label="1", fontsize=9, color="#8a8f98"];
+"cli" -> "api" [label="3", fontsize=9, color="#d62728"];
+"cli" -> "client" [label="37", fontsize=9, color="#8a8f98"];
+"cli" -> "crypto" [label="3", fontsize=9, color="#d62728"];
+"cli" -> "db" [label="1", fontsize=9, color="#d62728"];
+"client" -> "api" [label="28", fontsize=9, color="#8a8f98"];
+"client" -> "calculations" [label="4", fontsize=9, color="#d62728"];
+"client" -> "crypto" [label="7", fontsize=9, color="#d62728"];
+"client" -> "dotenv" [label="3", fontsize=9, color="#d62728"];
+"client" -> "tokens" [label="1", fontsize=9, color="#d62728"];
+"constructors" -> "calculations" [label="2", fontsize=9, color="#8a8f98"];
+"constructors" -> "models" [label="10", fontsize=9, color="#8a8f98"];
+"repositories" -> "calculations" [label="2", fontsize=9, color="#8a8f98"];
+"services.account_service" -> "constructors" [label="3", fontsize=9, color="#d62728"];
+"services.account_service" -> "models" [label="1", fontsize=9, color="#d62728"];
+"services.account_service" -> "repositories" [label="2", fontsize=9, color="#d62728"];
+"services.account_service" -> "tokens" [label="1", fontsize=9, color="#d62728"];
+"services.app_service" -> "calculations" [label="6", fontsize=9, color="#d62728"];
+"services.app_service" -> "constructors" [label="6", fontsize=9, color="#d62728"];
+"services.app_service" -> "repositories" [label="12", fontsize=9, color="#d62728"];
+"services.audit_service" -> "calculations" [label="2", fontsize=9, color="#d62728"];
+"services.audit_service" -> "repositories" [label="2", fontsize=9, color="#d62728"];
+"services.auth_service" -> "calculations" [label="7", fontsize=9, color="#d62728"];
+"services.auth_service" -> "constructors" [label="2", fontsize=9, color="#d62728"];
+"services.auth_service" -> "repositories" [label="6", fontsize=9, color="#d62728"];
+"services.auth_service" -> "services.common" [label="1", fontsize=9, color="#8a8f98"];
+"services.auth_service" -> "tokens" [label="2", fontsize=9, color="#d62728"];
+"services.common" -> "calculations" [label="2", fontsize=9, color="#d62728"];
+"services.common" -> "repositories" [label="3", fontsize=9, color="#8a8f98"];
+"services.device_service" -> "calculations" [label="7", fontsize=9, color="#d62728"];
+"services.device_service" -> "constructors" [label="5", fontsize=9, color="#d62728"];
+"services.device_service" -> "repositories" [label="5", fontsize=9, color="#d62728"];
+"services.device_service" -> "services.common" [label="1", fontsize=9, color="#8a8f98"];
+"services.revision_service" -> "calculations" [label="8", fontsize=9, color="#d62728"];
+"services.revision_service" -> "constructors" [label="4", fontsize=9, color="#d62728"];
+"services.revision_service" -> "repositories" [label="5", fontsize=9, color="#d62728"];
+"services.revision_service" -> "services.common" [label="6", fontsize=9, color="#8a8f98"];
+"services.rotation_service" -> "calculations" [label="9", fontsize=9, color="#d62728"];
+"services.rotation_service" -> "constructors" [label="3", fontsize=9, color="#d62728"];
+"services.rotation_service" -> "repositories" [label="7", fontsize=9, color="#d62728"];
+"services.rotation_service" -> "services.common" [label="2", fontsize=9, color="#8a8f98"];
+"services.user_service" -> "calculations" [label="18", fontsize=9, color="#d62728"];
+"services.user_service" -> "constructors" [label="7", fontsize=9, color="#d62728"];
+"services.user_service" -> "models" [label="1", fontsize=9, color="#d62728"];
+"services.user_service" -> "repositories" [label="13", fontsize=9, color="#d62728"];
+"services.user_service" -> "services.common" [label="1", fontsize=9, color="#8a8f98"];
+}
