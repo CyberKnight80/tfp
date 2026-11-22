@@ -13,9 +13,8 @@ import cmd
 import shlex
 import sys
 
-from dotmage_lite.api import Api
+from dotmage_lite.bootstrap import create_api
 from dotmage_lite.client import CLIENT_ERRORS, DotMage
-from dotmage_lite.db import InMemoryDB
 from dotmage_lite.exceptions import DotMageError
 
 
@@ -43,7 +42,7 @@ class Console(cmd.Cmd):
             self.use_rawinput = False
             self.prompt = ""
             self.intro = None
-        self.api = Api(InMemoryDB())
+        self.api = create_api()
         self.profiles: dict[str, DotMage] = {}
         self.current: DotMage | None = None
         self.bootstrap_secret: str | None = None
