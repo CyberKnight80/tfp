@@ -1230,8 +1230,8 @@ td.mono{font-size:30px}
 <tr><td class="mono">models._new_uuid</td><td>действие</td><td>случайность спрятана в данных</td></tr>
 <tr><td class="mono">settings.utc_now</td><td>действие</td><td>часы лежат рядом с чистыми данными</td></tr>
 <tr><td class="mono">Api._request</td><td>действие</td><td>часы, проверка и запись last_seen</td></tr></table>
-<div class="stats"><div><p class="big">8</p><p class="cap">слоёв</p></div><div><p class="big">7</p><p class="cap">максимальная стрелка</p></div>
-<div><p class="big">187</p><p class="cap">стрелок длиннее 1 из 510</p></div><div><p class="big">61</p><p class="cap">функций с такими стрелками</p></div></div><p class="page"></p><aside>Часть методов классифицировать было непросто. Find и filter репозитория читают изменяемую таблицу, поэтому это действия. Проверка токена называется проверкой, но записывает время визита. Идентификатор спрятан внутри данных, а часы лежат рядом с чистыми структурами. Итог: восемь слоёв, самая длинная стрелка идёт через семь слоёв, а перескакивают слои сто восемьдесят семь стрелок из пятисот десяти.</aside></section>
+<div class="stats"><div><p class="big">8</p><p class="cap">слоёв</p></div><div><p class="big">7</p><p class="cap">самая длинная стрелка, в слоях</p></div>
+<div><p class="big">187</p><p class="cap">стрелок перепрыгивают слой, из 510</p></div><div><p class="big">61</p><p class="cap">функций, из которых они идут</p></div></div><p class="page"></p><aside>Часть методов классифицировать было непросто. Find и filter репозитория читают изменяемую таблицу, поэтому это действия. Проверка токена называется проверкой, но записывает время визита. Идентификатор спрятан внутри данных, а часы лежат рядом с чистыми структурами. Итог: восемь слоёв, самая длинная стрелка идёт через семь слоёв, а перескакивают слои сто восемьдесят семь стрелок из пятисот десяти.</aside></section>
 <section class="slide " id="changes1"><h2><span class="num">2.1</span>  Изменения 1 и 2</h2><div class="change"><div class="head"><h3>1. Разбить calculations на пакет domain</h3><span class="tag">Шаблон 3: Минимальный интерфейс</span></div>
 <p class="motive">508 строк мешали поиск, права, ревизии, команду и представление. Репозиторий ради двух функций зависел от всего.</p>
 <div class="pair"><div><p class="cap">до</p><pre class="code">from dotmage_lite.calculations import filter_where, find_where</pre></div><div><p class="cap">после</p><pre class="code"><span class="new">from dotmage_lite.domain.query import filter_where, find_where</span></pre></div></div></div><div class="change"><div class="head"><h3>2. AccessService вместо auth.py и Api._request</h3><span class="tag">Шаблон 4: Удобные слои</span></div>
@@ -2069,8 +2069,8 @@ tokens: TokenGenerator = TokenGenerator(),</pre></div><div><p class="cap">пос
 <section class="slide " id="compare"><h2><span class="num">3.2</span>  Сравнение графов</h2><table class="plain"><tr><th style="width:780px">Показатель</th><th class="r" style="width:180px">До</th><th class="r" style="width:180px">После</th><th></th></tr>
 <tr><td>Слоёв</td><td class="r">8</td><td class="r">6</td><td></td></tr>
 <tr><td>Максимальная длина стрелки</td><td class="r">7</td><td class="r">5</td><td class="muted">только у create_api, остальные ≤ 2</td></tr>
-<tr><td>Стрелок длиннее 1</td><td class="r">187</td><td class="r">16</td><td></td></tr>
-<tr><td>Функций с длинными стрелками</td><td class="r">61</td><td class="r">11</td><td></td></tr>
+<tr><td>Стрелок, перепрыгивающих слой</td><td class="r">187</td><td class="r">16</td><td></td></tr>
+<tr><td>Функций, из которых они идут</td><td class="r">61</td><td class="r">11</td><td></td></tr>
 <tr><td>Функций, зовущих нижние слои через слой</td><td class="r">56</td><td class="r">10</td><td></td></tr></table>
 <p class="note">Слои заданы вручную. Без ручных слоёв метрика не изменилась, см. слайд 11.</p>
 <div class="removed"><p class="cap">устранены длинные стрелки</p>

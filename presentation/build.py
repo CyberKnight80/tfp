@@ -107,8 +107,8 @@ def slides() -> list[dict]:
 <tr><td class="mono">models._new_uuid</td><td>действие</td><td>случайность спрятана в данных</td></tr>
 <tr><td class="mono">settings.utc_now</td><td>действие</td><td>часы лежат рядом с чистыми данными</td></tr>
 <tr><td class="mono">Api._request</td><td>действие</td><td>часы, проверка и запись last_seen</td></tr></table>
-<div class="stats"><div><p class="big">{before["layers"]}</p><p class="cap">слоёв</p></div><div><p class="big">{before["max_arrow"]}</p><p class="cap">максимальная стрелка</p></div>
-<div><p class="big">{before["long_arrows"]}</p><p class="cap">стрелок длиннее 1 из {before["arrows"]}</p></div><div><p class="big">{before["functions_with_long_arrows"]}</p><p class="cap">функций с такими стрелками</p></div></div>""",
+<div class="stats"><div><p class="big">{before["layers"]}</p><p class="cap">слоёв</p></div><div><p class="big">{before["max_arrow"]}</p><p class="cap">самая длинная стрелка, в слоях</p></div>
+<div><p class="big">{before["long_arrows"]}</p><p class="cap">стрелок перепрыгивают слой, из {before["arrows"]}</p></div><div><p class="big">{before["functions_with_long_arrows"]}</p><p class="cap">функций, из которых они идут</p></div></div>""",
         ),
         slide(
             "changes1",
@@ -187,8 +187,8 @@ def slides() -> list[dict]:
             f"""<table class="plain"><tr><th style="width:780px">Показатель</th><th class="r" style="width:180px">До</th><th class="r" style="width:180px">После</th><th></th></tr>
 <tr><td>Слоёв</td><td class="r">{before["layers"]}</td><td class="r">{after["layers"]}</td><td></td></tr>
 <tr><td>Максимальная длина стрелки</td><td class="r">{before["max_arrow"]}</td><td class="r">{after["max_arrow"]}</td><td class="muted">только у create_api, остальные ≤ 2</td></tr>
-<tr><td>Стрелок длиннее 1</td><td class="r">{before["long_arrows"]}</td><td class="r">{after["long_arrows"]}</td><td></td></tr>
-<tr><td>Функций с длинными стрелками</td><td class="r">{before["functions_with_long_arrows"]}</td><td class="r">{after["functions_with_long_arrows"]}</td><td></td></tr>
+<tr><td>Стрелок, перепрыгивающих слой</td><td class="r">{before["long_arrows"]}</td><td class="r">{after["long_arrows"]}</td><td></td></tr>
+<tr><td>Функций, из которых они идут</td><td class="r">{before["functions_with_long_arrows"]}</td><td class="r">{after["functions_with_long_arrows"]}</td><td></td></tr>
 <tr><td>Функций, зовущих нижние слои через слой</td><td class="r">{before["functions_calling_bottom_directly"]}</td><td class="r">{after["functions_calling_bottom_directly"]}</td><td></td></tr></table>
 <p class="note">Слои заданы вручную. Без ручных слоёв метрика не изменилась, см. слайд 11.</p>
 <div class="removed"><p class="cap">устранены длинные стрелки</p>
