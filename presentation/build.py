@@ -78,7 +78,7 @@ def slides() -> list[dict]:
             "1.2",
             "Граф вызовов до",
             f"""<div class="fig wide">{svg(GRAPHS / "before" / "bands.svg", (1664, 770))}</div>
-<p class="legend">Стрелки через слой и дальше: 187 из 510. Все {before["nodes"]} функций; крупно: <span class="mono">docs/graphs/before/bands.svg</span></p>""",
+<p class="legend">Перепрыгивают слой или больше (оранжевые и красные линии): 187 из 510 стрелок. Все {before["nodes"]} функций; крупно: <span class="mono">docs/graphs/before/bands.svg</span></p>""",
         ),
         slide(
             "layers",
@@ -178,7 +178,7 @@ def slides() -> list[dict]:
             "3.1",
             "Граф вызовов после",
             f"""<div class="fig wide">{svg(GRAPHS / "after" / "bands.svg", (1664, 770))}</div>
-<p class="legend">Стрелки через слой и дальше: 16 из 516. Все {after["nodes"]} функций; крупно: <span class="mono">docs/graphs/after/bands.svg</span></p>""",
+<p class="legend">Перепрыгивают слой или больше (оранжевые и красные линии): 16 из 516 стрелок. Все {after["nodes"]} функций; крупно: <span class="mono">docs/graphs/after/bands.svg</span></p>""",
         ),
         slide(
             "compare",
