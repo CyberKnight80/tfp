@@ -213,8 +213,7 @@ def slides() -> list[dict]:
             "Выводы",
             """<div class="three"><div class="box"><h3>Сопровождение</h3><p>Нет слоя, который все обходят. Смена шифрования затрагивает <span class="mono">Session</span>, а не четыре метода клиента. Хранилище, часы и случайность выбираются в одной функции.</p></div>
 <div class="box"><h3>Тестирование</h3><p><span class="mono">AccessService</span> и <span class="mono">Session</span> проверяются без Api и консоли. Систему с поддельными часами собирает строка <span class="mono">create_api(clock=...)</span>. Тестов 87 вместо 63, все проходят.</p></div>
-<div class="box"><h3>Переиспользование</h3><p><span class="mono">domain.query</span> и <span class="mono">domain.envdiff</span> не тянут чужие правила. Клиентская логика отделена от серверной.</p></div></div>
-<p class="note">Ветка <span class="mono">stratified-design</span>: каждое изменение отдельным коммитом. Граф строит <span class="mono">python3 -m tools.callgraph</span>.</p>""",
+<div class="box"><h3>Переиспользование</h3><p><span class="mono">domain.query</span> и <span class="mono">domain.envdiff</span> не тянут чужие правила. Клиентская логика отделена от серверной.</p></div></div>""",
         ),
     ]
 
