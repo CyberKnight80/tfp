@@ -101,7 +101,7 @@ def slides() -> list[dict]:
             "disputed",
             "1.4",
             "Спорные методы и проблемы",
-            f"""<table class="plain"><tr><th style="width:620px">Метод</th><th style="width:200px">Решение</th><th>Почему</th></tr>
+            f"""<table class="plain"><tr><th style="width:620px">Метод</th><th style="width:200px">Категория</th><th>Почему</th></tr>
 <tr><td class="mono">Repository.find, filter</td><td>действие</td><td>читают изменяемую таблицу, хотя сам поиск по условию чистая функция</td></tr>
 <tr><td class="mono">auth.require_device_token</td><td>действие</td><td>называется проверкой, но пишет last_seen</td></tr>
 <tr><td class="mono">models._new_uuid</td><td>действие</td><td>случайность спрятана в данных</td></tr>

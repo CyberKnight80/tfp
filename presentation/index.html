@@ -1224,7 +1224,7 @@ td.mono{font-size:30px}
 <div class="cats"><div><p class="cap">действия</p><p><span class="act">172</span> читают и меняют состояние, время, случайность, вывод</p></div>
 <div><p class="cap">вычисления</p><p><span class="calc">66</span> результат зависит только от аргументов</p></div>
 <div><p class="cap">данные</p><p><span class="dat">31</span> структуры и конструкторы</p></div></div><p class="page"></p><aside>Слой это уровень абстракции: его можно понять, не читая нижний. Консоль разбирает команды, клиент шифрует и вызывает Api, Api это край системы с часами и токенами. Сервисы читают, считают и сохраняют. Ниже общие действия, репозитории, вычисления и данные. На графе сто семьдесят два действия, шестьдесят шесть вычислений и тридцать одна единица данных.</aside></section>
-<section class="slide " id="disputed"><h2><span class="num">1.4</span>  Спорные методы и проблемы</h2><table class="plain"><tr><th style="width:620px">Метод</th><th style="width:200px">Решение</th><th>Почему</th></tr>
+<section class="slide " id="disputed"><h2><span class="num">1.4</span>  Спорные методы и проблемы</h2><table class="plain"><tr><th style="width:620px">Метод</th><th style="width:200px">Категория</th><th>Почему</th></tr>
 <tr><td class="mono">Repository.find, filter</td><td>действие</td><td>читают изменяемую таблицу, хотя сам поиск по условию чистая функция</td></tr>
 <tr><td class="mono">auth.require_device_token</td><td>действие</td><td>называется проверкой, но пишет last_seen</td></tr>
 <tr><td class="mono">models._new_uuid</td><td>действие</td><td>случайность спрятана в данных</td></tr>
