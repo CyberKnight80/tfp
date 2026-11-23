@@ -186,7 +186,7 @@ def slides() -> list[dict]:
             "Сравнение графов",
             f"""<table class="plain"><tr><th style="width:760px">Показатель</th><th class="r" style="width:220px">До</th><th class="r" style="width:220px">После</th><th></th></tr>
 <tr><td>Слоёв</td><td class="r">{before["layers"]}</td><td class="r">{after["layers"]}</td><td></td></tr>
-<tr><td>Максимальная длина стрелки</td><td class="r">{before["max_arrow"]}</td><td class="r">{after["max_arrow"]}</td><td class="muted">без bootstrap: 2</td></tr>
+<tr><td>Максимальная длина стрелки</td><td class="r">{before["max_arrow"]}</td><td class="r">{after["max_arrow"]}</td><td class="muted">5 только у функции сборки create_api, у остальных не больше 2</td></tr>
 <tr><td>Стрелок длиннее 1</td><td class="r">{before["long_arrows"]}</td><td class="r">{after["long_arrows"]}</td><td></td></tr>
 <tr><td>Функций с длинными стрелками</td><td class="r">{before["functions_with_long_arrows"]}</td><td class="r">{after["functions_with_long_arrows"]}</td><td></td></tr>
 <tr><td>Функций, зовущих нижние слои через слой</td><td class="r">{before["functions_calling_bottom_directly"]}</td><td class="r">{after["functions_calling_bottom_directly"]}</td><td></td></tr></table>

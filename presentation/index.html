@@ -2068,7 +2068,7 @@ tokens: TokenGenerator = TokenGenerator(),</pre></div><div><p class="cap">пос
 <p class="legend">Перепрыгивают слой или больше (оранжевые и красные линии): 16 из 516 стрелок. Все 278 функций.</p><p class="page"></p><aside>Тот же граф после изменений. Слоёв шесть. Репозитории, правила, конструкторы и шифрование лежат на одном слое под сервисами, и сервисы больше ничего не обходят. Красных линий почти нет, остались в основном стрелки от корня композиции: он по определению видит все слои.</aside></section>
 <section class="slide " id="compare"><h2><span class="num">3.2</span>  Сравнение графов</h2><table class="plain"><tr><th style="width:760px">Показатель</th><th class="r" style="width:220px">До</th><th class="r" style="width:220px">После</th><th></th></tr>
 <tr><td>Слоёв</td><td class="r">8</td><td class="r">6</td><td></td></tr>
-<tr><td>Максимальная длина стрелки</td><td class="r">7</td><td class="r">5</td><td class="muted">без bootstrap: 2</td></tr>
+<tr><td>Максимальная длина стрелки</td><td class="r">7</td><td class="r">5</td><td class="muted">5 только у функции сборки create_api, у остальных не больше 2</td></tr>
 <tr><td>Стрелок длиннее 1</td><td class="r">187</td><td class="r">16</td><td></td></tr>
 <tr><td>Функций с длинными стрелками</td><td class="r">61</td><td class="r">11</td><td></td></tr>
 <tr><td>Функций, зовущих нижние слои через слой</td><td class="r">56</td><td class="r">10</td><td></td></tr></table>
