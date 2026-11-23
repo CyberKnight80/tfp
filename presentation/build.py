@@ -117,7 +117,7 @@ def slides() -> list[dict]:
             change(
                 1,
                 "Разбить calculations на пакет domain",
-                "3. Минимальный интерфейс",
+                "Шаблон 3: Минимальный интерфейс",
                 "508 строк мешали поиск, права, ревизии, команду и представление. Репозиторий ради двух функций зависел от всего.",
                 "from dotmage_lite.calculations import filter_where, find_where",
                 "from dotmage_lite.domain.query import filter_where, find_where",
@@ -125,7 +125,7 @@ def slides() -> list[dict]:
             + change(
                 2,
                 "AccessService вместо auth.py и Api._request",
-                "4. Удобные слои",
+                "Шаблон 4: Удобные слои",
                 "Проверка запроса жила в трёх местах, Api знал о репозиториях и правилах.",
                 'actor, now = self._request(token, role="editor", scope=(app, env))',
                 'actor, now = self.services.access.authorize(\n    token, role="editor", scope=(app, env))',
@@ -138,7 +138,7 @@ def slides() -> list[dict]:
             change(
                 3,
                 "Собирать сервисы вне Api",
-                "2. Барьер из абстракций",
+                "Шаблон 2: Барьер из абстракций",
                 "Api строил 8 репозиториев и 9 сервисов. Теперь он видит один объект Services.",
                 "accounts = AccountRepository(db)\nself.account_service = AccountService(\n    accounts, self.users, audit, tokens)\n# ещё семь сервисов",
                 "self.services = build_services(\n    db, clock=clock, settings=settings, tokens=tokens)",
@@ -146,7 +146,7 @@ def slides() -> list[dict]:
             + change(
                 4,
                 "Клиент зовёт crypto только через Session",
-                "2. Барьер из абстракций",
+                "Шаблон 2: Барьер из абстракций",
                 "DotMage вызывал crypto и sha256 в шести местах, консоль лезла в crypto и client.api.",
                 "redeem_hash=sha256_hash(redeem_secret),\nsealed_ak=crypto.seal_account_key(\n    self._session.account_key, redeem_secret)",
                 "redeem_hash, sealed_ak = (\n    self._session.invitation(redeem_secret))",
@@ -159,7 +159,7 @@ def slides() -> list[dict]:
             change(
                 5,
                 "Корень композиции для консоли",
-                "4. Удобные слои",
+                "Шаблон 4: Удобные слои",
                 "Консоль сама создавала InMemoryDB и Api. Выбор хранилища теперь в одной функции.",
                 "self.api = Api(InMemoryDB())",
                 "self.api = create_api()",
@@ -167,7 +167,7 @@ def slides() -> list[dict]:
             + change(
                 6,
                 "Часы, настройки и токены приходят из корня",
-                "1. Несложная реализация",
+                "Шаблон 1: Несложная реализация",
                 "Значения по умолчанию заставляли Api импортировать settings и tokens снизу.",
                 "clock: Callable[[], datetime] = utc_now,\nsettings: Settings = Settings(),\ntokens: TokenGenerator = TokenGenerator(),",
                 "clock: Callable[[], datetime],\nsettings: Settings,\ntokens: TokenGenerator,",
