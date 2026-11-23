@@ -62,7 +62,7 @@ def slides() -> list[dict]:
             "title": "Применение стратифицированного дизайна",
             "notes": NOTES["cover"],
             "html": f"""<section class="slide cover" id="cover"><div class="top"><h1>Применение стратифицированного дизайна</h1><p class="sub">Слои и граф вызовов dotmage-lite</p></div>
-<div class="foot"><p>Семинар по курсу «Введение в функциональное программирование», 2026</p><p>Исходный код: yepIwt/tfp_seminar, ветка stratified-design</p></div><aside>{html.escape(NOTES["cover"])}</aside></section>""",
+<div class="foot"><p>Исходный код: yepIwt/tfp_seminar, ветка stratified-design</p></div><aside>{html.escape(NOTES["cover"])}</aside></section>""",
         },
         slide(
             "about",
