@@ -2,9 +2,10 @@
 
 python -m tools.callgraph.focus PACKAGE LAYERS FOCUS OUT_DIR
 
-FOCUS is a json file `{"targets": [...], "shallow": [...]}`. Every caller of a
-target is drawn up to the entry points (only direct callers for a shallow
-target), together with everything the targets call. The level of a node comes
+FOCUS is a json file `{"targets": [...], "shallow": [...], "caller_depth": 2}`.
+The callers of a target are drawn up to `caller_depth` calls away (up to the
+entry points without it, only direct callers for a shallow target), together
+with everything the targets call. The level of a node comes
 from the graph itself: 0 for the language, otherwise one more than its highest
 callee.
 """
@@ -47,6 +48,7 @@ def focus_graph(
     bodies: dict[str, ast.FunctionDef],
     targets: list[str],
     shallow: set[str],
+    caller_depth: int | None = None,
 ) -> Focus:
     missing = set(targets) - graph.nodes.keys()
     if missing:
@@ -54,7 +56,7 @@ def focus_graph(
     callers, callees = _neighbours(graph, reverse=True), _neighbours(graph)
     kept = set(targets)
     for target in targets:
-        kept |= callers[target] if target in shallow else _reach(target, callers)
+        kept |= _reach(target, callers, 1 if target in shallow else caller_depth)
         kept |= _reach(target, callees)
     nodes = {name: graph.nodes[name] for name in kept}
     edges = {
@@ -147,12 +149,15 @@ def _neighbours(graph: Graph, reverse: bool = False) -> dict[str, set[str]]:
     return found
 
 
-def _reach(start: str, neighbours: dict[str, set[str]]) -> set[str]:
-    seen, stack = set(), [start]
-    while stack:
-        for name in neighbours[stack.pop()] - seen:
-            seen.add(name)
-            stack.append(name)
+def _reach(
+    start: str, neighbours: dict[str, set[str]], depth: int | None = None
+) -> set[str]:
+    """Everything reachable from `start`, at most `depth` steps away if given."""
+    seen, frontier, step = set(), {start}, 0
+    while frontier and (depth is None or step < depth):
+        frontier = {name for current in frontier for name in neighbours[current]} - seen
+        seen |= frontier
+        step += 1
     return seen
 
 
@@ -208,7 +213,13 @@ def main(package: str, layers_path: str, focus_path: str, out_dir: str) -> None:
         for name, definition in build_index(root).functions.items()
         if name in graph.nodes
     }
-    focus = focus_graph(graph, bodies, spec["targets"], set(spec.get("shallow", [])))
+    focus = focus_graph(
+        graph,
+        bodies,
+        spec["targets"],
+        set(spec.get("shallow", [])),
+        spec.get("caller_depth"),
+    )
     out = Path(out_dir)
     dot = out / "focus.dot"
     dot.write_text(focus_dot(focus, config))

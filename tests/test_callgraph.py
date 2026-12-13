@@ -172,6 +172,11 @@ class FocusTest(unittest.TestCase):
         project = {name for name in focus.graph.nodes if name.startswith("names.")}
         self.assertEqual(project, {"names.names", "names.upper", "names.first", "names.shout"})
 
+    def test_caller_depth_limits_callers_of_every_target(self) -> None:
+        focus = focus_graph(self.graph, self.bodies, ["names.names"], set(), caller_depth=2)
+        self.assertIn("names.first", focus.graph.nodes)
+        self.assertNotIn("names.shout", focus.graph.nodes)
+
     def test_shallow_target_keeps_only_direct_callers(self) -> None:
         focus = focus_graph(self.graph, self.bodies, ["names.upper"], {"names.upper"})
         self.assertNotIn("names.shout", focus.graph.nodes)

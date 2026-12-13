@@ -10,5 +10,6 @@
   "shallow": [
     "domain.access.owner_of",
     "domain.query.filter_where"
-  ]
+  ],
+  "caller_depth": 2
 }
