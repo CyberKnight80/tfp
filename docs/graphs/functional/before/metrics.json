@@ -1,0 +1,104 @@
+{
+  "package": {
+    "functions": 262,
+    "functions_with_loops": 43,
+    "tool_calls": {
+      "all": 1,
+      "any": 2,
+      "dict": 2,
+      "min": 1,
+      "next": 3,
+      "reversed": 2,
+      "sorted": 2,
+      "zip": 2
+    }
+  },
+  "focus": {
+    "nodes": 34,
+    "language_nodes": 13,
+    "arrows": 84,
+    "targets": {
+      "domain.access.owner_of": {
+        "level": 1,
+        "constructs": [
+          "генератор (…)"
+        ],
+        "tools": [
+          "next"
+        ]
+      },
+      "domain.query.filter_where": {
+        "level": 2,
+        "constructs": [
+          "включение […]",
+          "изменение на месте"
+        ],
+        "tools": []
+      },
+      "domain.views.filter_events": {
+        "level": 1,
+        "constructs": [
+          "включение […]",
+          "срез x[a:b]"
+        ],
+        "tools": [
+          "reversed"
+        ]
+      },
+      "dotenv.parse": {
+        "level": 3,
+        "constructs": [
+          "запись x[k] = v",
+          "срез x[a:b]",
+          "цикл for"
+        ],
+        "tools": []
+      },
+      "repositories.AuditRepository.user_names": {
+        "level": 1,
+        "constructs": [
+          "включение […]"
+        ],
+        "tools": []
+      },
+      "repositories.RevisionRepository.list_stale": {
+        "level": 1,
+        "constructs": [
+          "изменение на месте",
+          "индекс x[k]",
+          "цикл for"
+        ],
+        "tools": []
+      }
+    }
+  },
+  "layers": {
+    "layers": 6,
+    "nodes": 278,
+    "arrows": 516,
+    "max_arrow": 5,
+    "arrows_by_length": {
+      "0": 183,
+      "1": 317,
+      "2": 12,
+      "4": 1,
+      "5": 3
+    },
+    "long_arrows": 16,
+    "functions_with_long_arrows": 11,
+    "functions_calling_bottom_directly": 10,
+    "upward_arrows": 0,
+    "computed": {
+      "layers": 11,
+      "max_arrow": 10,
+      "long_arrows": 258,
+      "functions_with_long_arrows": 92
+    },
+    "leaf_rule": {
+      "layers": 11,
+      "max_arrow": 10,
+      "long_arrows": 200,
+      "functions_with_long_arrows": 83
+    }
+  }
+}

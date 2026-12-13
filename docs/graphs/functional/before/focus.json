@@ -1,0 +1,14 @@
+{
+  "targets": [
+    "repositories.RevisionRepository.list_stale",
+    "repositories.AuditRepository.user_names",
+    "domain.views.filter_events",
+    "dotenv.parse",
+    "domain.access.owner_of",
+    "domain.query.filter_where"
+  ],
+  "shallow": [
+    "domain.access.owner_of",
+    "domain.query.filter_where"
+  ]
+}

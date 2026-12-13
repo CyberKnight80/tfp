@@ -1,0 +1,105 @@
+{
+  "ignore": [
+    "exceptions",
+    "audit"
+  ],
+  "layers": [
+    {
+      "name": "Консоль и сборка",
+      "prefixes": [
+        "cli",
+        "bootstrap"
+      ],
+      "description": "команды, вывод, выбор хранилища"
+    },
+    {
+      "name": "Клиент SDK",
+      "prefixes": [
+        "client"
+      ],
+      "description": "шифрование, push и pull, ротация ключа"
+    },
+    {
+      "name": "API и инструменты клиента",
+      "prefixes": [
+        "api",
+        "client.Session",
+        "client.LockedError",
+        "client.CLIENT_ERRORS",
+        "domain.envdiff",
+        "dotenv"
+      ],
+      "description": "маршруты; Session, разбор и diff .env"
+    },
+    {
+      "name": "Сервисы",
+      "prefixes": [
+        "services"
+      ],
+      "description": "прочитать, посчитать, сохранить"
+    },
+    {
+      "name": "Правила, хранение, шифрование",
+      "prefixes": [
+        "repositories",
+        "domain",
+        "constructors",
+        "tokens",
+        "crypto"
+      ],
+      "description": "репозитории, domain, конструкторы"
+    },
+    {
+      "name": "Данные и хранилище",
+      "prefixes": [
+        "models",
+        "db",
+        "settings"
+      ],
+      "description": "сущности, хранилище, настройки"
+    }
+  ],
+  "categories": {
+    "action": [
+      "cli",
+      "bootstrap",
+      "client",
+      "api",
+      "services",
+      "repositories",
+      "settings.utc_now",
+      "tokens.generate_device_token",
+      "tokens.generate_refresh_token",
+      "tokens.generate_enrollment_token",
+      "tokens.generate_bootstrap_secret",
+      "crypto.generate_account_key",
+      "crypto._seal",
+      "crypto.encrypt_blob",
+      "crypto.seal_account_key",
+      "models._new_uuid",
+      "client.Session.encrypt",
+      "client.Session.generate",
+      "client.Session.invitation"
+    ],
+    "calculation": [
+      "domain",
+      "crypto",
+      "dotenv",
+      "tokens",
+      "client.Session"
+    ],
+    "data": [
+      "models",
+      "constructors",
+      "db",
+      "settings",
+      "tokens.TokenGenerator",
+      "services.Services",
+      "crypto.ContentIntegrityError",
+      "crypto.DecryptionError",
+      "client.LockedError",
+      "client.Session",
+      "client.CLIENT_ERRORS"
+    ]
+  }
+}
