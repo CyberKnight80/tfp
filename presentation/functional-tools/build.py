@@ -81,29 +81,39 @@ fit();show((parseInt(location.hash.slice(1))||1)-1);
 """
 
 STALE_BEFORE = """
-rows = []
-for rev in self.table.values():
-    env = self.db.environments[rev.environment_id]
-    app = self.db.apps[env.app_id]
-    if app.account_id == account_id and rev.key_gen < new_gen:
-        rows.append((rev, env.name, app.name))
-rows.sort(key=lambda row: (row[2], row[1], row[0].rev_number))
-return rows
+def list_stale(self, account_id: str, new_gen: int) -> list[tuple[Revision, str, str]]:
+    rows = []
+    for rev in self.table.values():
+        env = self.db.environments[rev.environment_id]
+        app = self.db.apps[env.app_id]
+        if app.account_id == account_id and rev.key_gen < new_gen:
+            rows.append((rev, env.name, app.name))
+    rows.sort(key=lambda row: (row[2], row[1], row[0].rev_number))
+    return rows
 """
 STALE_AFTER = """
-envs_by_id = index_by(envs, attrgetter("id"))
-apps_by_id = index_by(apps, attrgetter("id"))
-outdated = filter(lambda revision: revision.key_gen < new_gen, revisions)
-placed = map(partial(_place, envs_by_id, apps_by_id), outdated)
-owned = filter(lambda stale: stale.app.account_id == account_id, placed)
-return sorted(owned, key=attrgetter("app.name", "env.name", "revision.rev_number"))
+def stale_revisions(revisions, envs, apps, account_id, new_gen) -> list[StaleRevision]:
+    # окружения и приложения по id
+    envs_by_id = index_by(envs, attrgetter("id"))
+    apps_by_id = index_by(apps, attrgetter("id"))
+    # ревизии со старым ключом
+    outdated = filter(lambda revision: revision.key_gen < new_gen, revisions)
+    # к каждой ревизии её окружение и приложение
+    placed = map(partial(_place, envs_by_id, apps_by_id), outdated)
+    # только ревизии этого аккаунта
+    owned = filter(lambda stale: stale.app.account_id == account_id, placed)
+    return sorted(owned, key=attrgetter("app.name", "env.name", "revision.rev_number"))
 """
 AUDIT_BEFORE = """
+# views.filter_events
 selected = [e for e in reversed(events)
             if (app_name is None or e.app_name == app_name)
             and (env_name is None or e.env_name == env_name)]
-names = {u.id: u.name for u in self.db.users.values() if u.account_id == account_id}
-return {"events": [event_to_dict(e, names) for e in selected[:limit]]}
+return selected[:limit]
+# AuditRepository.user_names
+return {u.id: u.name for u in self.db.users.values() if u.account_id == account_id}
+# AuditService.list_events
+return {"events": [event_to_dict(e, names) for e in events]}
 """
 AUDIT_AFTER = """
 authors = index_by(users, attrgetter("id"))
@@ -137,29 +147,19 @@ parts = map(_split, bare)
 assignments = filter(_is_assignment, parts)
 pairs = map(_key_and_value, assignments)
 return dict(pairs)
+
+
+def _is_statement(line: str) -> bool:
+    return bool(line) and not line.startswith("#")
 """
 INDEX_BY = """
 def index_by(items: Iterable[T], key: Callable[[T], K]) -> dict[K, T]:
-    \"\"\"`{key(item): item}`: the last item wins on equal keys.\"\"\"
     return {key(item): item for item in items}
-"""
-OWNER_BEFORE = """
-return next((u for u in users
-             if u.role == "owner" and u.status == "active"), None)
-"""
-OWNER_AFTER = """
-owners = filter(is_active_owner, users)
-return min(owners, key=attrgetter("created_at"), default=None)
-"""
-WHERE_BEFORE = """
-selected = [item for item in items if matches(item, criteria)]
-if order_by is not None:
-    selected.sort(key=lambda item: getattr(item, order_by))
-return selected
-"""
-WHERE_AFTER = """
-selected = filter(partial(matches, criteria=criteria), items)
-return sorted(selected, key=attrgetter(order_by)) if order_by is not None else list(selected)
+
+
+users = [User(id="u1", name="alice"), User(id="u2", name="bob")]
+index_by(users, attrgetter("id"))
+# {'u1': User(name='alice'), 'u2': User(name='bob')}
 """
 
 
@@ -191,144 +191,141 @@ def slide(sid: str, title: str, body: str) -> dict:
     return {"id": sid, "title": plain(title), "html": markup, "notes": notes}
 
 
+def text(*paragraphs: str) -> str:
+    return "".join(f'<p class="block">{paragraph}</p>' for paragraph in paragraphs)
+
+
+def code(source: str) -> str:
+    return f'<div class="block">{pre(source)}</div>'
+
+
 def side_by_side(before_code: str, after_code: str) -> str:
     return (
-        f'<div class="duo block"><div><p class="cap">До</p>{pre(before_code)}</div>'
-        f'<div><p class="cap">После</p>{pre(after_code)}</div></div>'
+        f'<div class="duo block"><div><p class="cap">Было</p>{pre(before_code)}</div>'
+        f'<div><p class="cap">Стало</p>{pre(after_code)}</div></div>'
     )
 
 
-def stacked(before_code: str, after_code: str, name: str = "") -> str:
-    was, became = (f"{name}, до", f"{name}, после") if name else ("До", "После")
+def stacked(before_code: str, after_code: str) -> str:
     return (
-        f'<div class="stack block"><p class="cap">{was}</p>{pre(before_code)}'
-        f'<p class="cap">{became}</p>{pre(after_code)}</div>'
+        f'<div class="stack block"><p class="cap">Было</p>{pre(before_code)}'
+        f'<p class="cap">Стало</p>{pre(after_code)}</div>'
     )
 
 
-def task(text: str) -> str:
-    return f'<p class="block">Задача: {text}</p>'
-
-
-def tools(*names: str) -> str:
-    return f'<p class="block">Инструменты: {", ".join(map(mono, names))}</p>'
-
-
-def graph(sid: str, title: str, state: str, legend: str) -> dict:
+def graph(sid: str, title: str, state: str, caption: str) -> dict:
     figure = svg(GRAPHS / state / "focus.svg", (1680, 760))
-    return slide(sid, title, f'<div class="fig">{figure}</div><p class="legend block">{legend}</p>')
+    return slide(sid, title, f'<div class="fig">{figure}</div><p class="legend block">{caption}</p>')
 
 
 def cover() -> dict:
     notes = NOTES["cover"]
     markup = f"""<section class="slide cover" id="cover"><h1>{TITLE}</h1>
-<p class="sub">Семинар 3. Проект dotmage-lite</p>
-<p class="meta">Репозиторий: yepIwt/tfp_seminar, ветка functional-tools</p>
+<p class="sub">Технологии функционального программирования в современных ИС. Семинар 3</p>
+<p class="meta">Проект dotmage-lite. Репозиторий yepIwt/tfp_seminar, ветка functional-tools</p>
 <aside>{html.escape(notes)}</aside></section>"""
     return {"id": "cover", "title": TITLE, "html": markup, "notes": notes}
 
 
 def slides() -> list[dict]:
     package_before, package_after = before["package"], after["package"]
-    tool_calls = package_after["tool_calls"]
     return [
         cover(),
         slide(
-            "state",
-            "Исходное состояние",
-            f"""<table class="block"><tr><th>Показатель</th><th class="r">Значение</th></tr>
-<tr><td>Функций в пакете</td><td class="r">{package_before["functions"]}</td></tr>
-<tr><td>Функций с циклом, включением или генераторным выражением</td><td class="r">{package_before["functions_with_loops"]}</td></tr>
-<tr><td>Вызовов map, filter, reduce</td><td class="r">0</td></tr></table>
-<table class="block"><tr><th style="width:700px">Метод для замены</th><th>Задача</th></tr>
-<tr><td>{mono("RevisionRepository.list_stale")}</td><td>ревизии со старым ключом при ротации</td></tr>
-<tr><td>{mono("views.filter_events")}, {mono("user_names")}</td><td>лента журнала аудита</td></tr>
-<tr><td>{mono("dotenv.parse")}</td><td>разбор .env-файла</td></tr>
-<tr><td>{mono("access.owner_of")}</td><td>поиск владельца аккаунта</td></tr>
-<tr><td>{mono("query.filter_where")}</td><td>отбор по критериям для всех репозиториев</td></tr></table>""",
+            "task",
+            "Задача",
+            text(
+                f"В проекте {package_before['functions']} функций, в {package_before['functions_with_loops']} из них есть цикл, включение или генераторное выражение. "
+                "Функции map, filter и reduce не используются ни разу.",
+                "Нужно было найти циклы, которые можно заменить цепочкой функциональных инструментов, переписать их "
+                "и по графу вызовов проверить, что изменилось.",
+                f"Выбраны места, где цикл отбирает, сортирует или соединяет данные: поиск ревизий со старым ключом "
+                f"({mono('list_stale')}), лента журнала аудита ({mono('filter_events')}) и разбор .env-файла ({mono('dotenv.parse')}).",
+            ),
         ),
         graph(
             "before",
             "Граф вызовов до изменений",
             "before",
-            "Рамкой выделены методы, выбранные для замены. Нижний уровень: конструкции языка (красные) и функции стандартной библиотеки (синие).",
+            "Рамкой выделены методы, которые будут заменены. Внизу конструкции языка (красные) и функции стандартной библиотеки (синие).",
         ),
         slide(
             "tool",
-            f"Собственный инструмент {mono('index_by')}",
-            f"""<div class="block">{pre(INDEX_BY)}</div>
-<p class="block">Выделен из построения словаря пользователей в {mono("AuditRepository.user_names")} и поиска окружений и приложений по id в {mono("list_stale")}. Используется в функциях 1 и 2.</p>
-<table class="block"><tr><th style="width:460px">Инструмент занятия 15</th><th>Отличие</th></tr>
-<tr><td>{mono("groupBy")}</td><td>значение по ключу: список; при уникальных id пришлось бы брать первый элемент</td></tr>
-<tr><td>{mono("frequenciesBy")}</td><td>значение по ключу: количество, а не элемент</td></tr>
-<tr><td>{mono("pluck")}</td><td>возвращает список значений поля, сам элемент теряется</td></tr></table>""",
+            mono("index_by"),
+            code(INDEX_BY)
+            + text(
+                f"Собственный инструмент: по коллекции и функции-ключу строит словарь «ключ → элемент». "
+                f"Выделен из {mono('AuditRepository.user_names')}, где словарь пользователей строился включением, "
+                f"и из {mono('list_stale')}, где окружение и приложение искались по id.",
+            )
+            + f"""<table class="block"><tr><th style="width:420px">Из занятия 15</th><th>Почему не подошёл</th></tr>
+<tr><td>{mono("groupBy")}</td><td>по ключу кладёт список; id уникальные, пришлось бы каждый раз брать [0]</td></tr>
+<tr><td>{mono("frequenciesBy")}</td><td>по ключу кладёт количество, а нужен сам элемент</td></tr>
+<tr><td>{mono("pluck")}</td><td>возвращает список значений поля, элемент теряется</td></tr></table>""",
         ),
         slide(
-            "stale",
-            f"Функция 1. {mono('stale_revisions')}",
-            task(f"ревизии аккаунта, зашифрованные старым ключом, по приложению, окружению и номеру. Вызывается из {mono('RotationService')}.")
-            + stacked(STALE_BEFORE, STALE_AFTER)
-            + tools("index_by", "filter", "map", "sorted"),
+            "stale1",
+            mono("stale_revisions"),
+            code(STALE_BEFORE)
+            + text(
+                "Метод репозитория ревизий, вызывается при ротации ключа. Обходит все ревизии, для каждой ищет окружение "
+                "и приложение в других таблицах, подходящие складывает в список кортежей и сортирует его по row[2], row[1].",
+            ),
+        ),
+        slide(
+            "stale2",
+            mono("stale_revisions"),
+            code(STALE_AFTER)
+            + text(
+                f"Теперь это функция в {mono('domain/rotation.py')}, её вызывает {mono('RotationService')}. "
+                f"Кортеж заменён на {mono('StaleRevision(app, env, revision)')}.",
+            ),
         ),
         slide(
             "audit",
-            f"Функция 2. {mono('audit_feed')}",
-            task(f"лента журнала аудита: новые события первыми, фильтры, ограничение количества, имя автора. Вызывается из {mono('AuditService')}.")
-            + stacked(AUDIT_BEFORE, AUDIT_AFTER)
-            + tools("index_by", "reversed", "filter", "islice", "map"),
+            mono("audit_feed"),
+            stacked(AUDIT_BEFORE, AUDIT_AFTER)
+            + text(
+                "Раньше лента аудита собиралась в трёх местах. islice берёт первые limit событий "
+                "и дальше список не читает.",
+            ),
         ),
         slide(
             "parse",
-            f"Функция 3. {mono('dotenv.parse')}",
-            task(f"разбор .env-файла в словарь. Вызывается из {mono('DotMage.push')} и {mono('DotMage.status')}.")
-            + side_by_side(PARSE_BEFORE, PARSE_AFTER)
-            + tools("map", "filter", "dict"),
-        ),
-        slide(
-            "owner",
-            f"Функции 4 и 5. {mono('owner_of')}, {mono('filter_where')}",
-            task("поиск самого раннего активного владельца; отбор по критериям с сортировкой.")
-            + stacked(OWNER_BEFORE, OWNER_AFTER, "owner_of")
-            + stacked(WHERE_BEFORE, WHERE_AFTER, "filter_where")
-            + tools("filter", "min", "sorted"),
+            mono("dotenv.parse"),
+            side_by_side(PARSE_BEFORE, PARSE_AFTER)
+            + text("Каждый continue заменён на filter с предикатом, остальные действия над строкой на map."),
         ),
         graph(
             "after",
             "Граф вызовов после изменений",
             "after",
-            "Рамкой выделены собранные функции и index_by. Стрелок из собранных функций в конструкции языка нет.",
+            "Рамкой выделены новые функции и index_by. Из них нет стрелок в циклы и индексы.",
         ),
         slide(
             "table",
             "Функция, инструменты, что заменено",
-            f"""<table class="block"><tr><th style="width:380px">Функция</th><th style="width:640px">Инструменты</th><th>Что заменено</th></tr>
-<tr><td>{mono("stale_revisions")}</td><td>{mono("index_by, filter, map, sorted")}</td><td>цикл с обращением к чужим таблицам, append, sort по индексам кортежа</td></tr>
-<tr><td>{mono("audit_feed")}</td><td>{mono("index_by, reversed, filter, islice, map")}</td><td>три включения и срез в трёх местах кода</td></tr>
-<tr><td>{mono("dotenv.parse")}</td><td>{mono("map, filter, dict")}</td><td>цикл с тремя continue, срез, запись по ключу</td></tr>
-<tr><td>{mono("owner_of")}</td><td>{mono("filter, min")}</td><td>генераторное выражение и next</td></tr>
-<tr><td>{mono("filter_where")}</td><td>{mono("filter, sorted")}</td><td>включение и сортировка на месте</td></tr></table>
-<p class="block">Различных инструментов: 8 ({mono("filter, map, sorted, reversed, islice, dict, min, index_by")}). Из них принимают функцию: 5.</p>
-<p class="block">Длина цепочек: 4, 4 и 7 шагов. Каждая функция и инструмент оформлены отдельным коммитом.</p>""",
+            f"""<table class="block"><tr><th style="width:380px">Функция</th><th style="width:600px">Инструменты</th><th>Что заменено</th></tr>
+<tr><td>{mono("stale_revisions")}</td><td>{mono("index_by, filter, map, sorted")}</td><td>{mono("RevisionRepository.list_stale")}: цикл, append, sort</td></tr>
+<tr><td>{mono("audit_feed")}</td><td>{mono("index_by, reversed, filter, islice, map")}</td><td>{mono("filter_events")}, {mono("user_names")}, включение в сервисе</td></tr>
+<tr><td>{mono("dotenv.parse")}</td><td>{mono("map, filter, dict")}</td><td>цикл с тремя continue</td></tr>
+<tr><td>{mono("owner_of")}</td><td>{mono("filter, min")}</td><td>генератор и next</td></tr></table>"""
+            + text(
+                f"Так же переписана {mono('filter_where')} (filter и sorted). Каждая функция и index_by в отдельном коммите.",
+            ),
         ),
         slide(
             "compare",
-            "Оценка изменений по графу вызовов",
-            f"""<table class="block"><tr><th>Показатель</th><th class="r" style="width:200px">До</th><th class="r" style="width:200px">После</th></tr>
-<tr><td>Стрелок из выбранных функций в конструкции языка</td><td class="r">12</td><td class="r">0</td></tr>
-<tr><td>Функций с циклом, включением или генераторным выражением</td><td class="r">{package_before["functions_with_loops"]}</td><td class="r">{package_after["functions_with_loops"]}</td></tr>
-<tr><td>Вызовов map и filter</td><td class="r">0</td><td class="r">{tool_calls["map"] + tool_calls["filter"]}</td></tr>
-<tr><td>Функций на графе вокруг выбранных</td><td class="r">{before["focus"]["nodes"]}</td><td class="r">{after["focus"]["nodes"]}</td></tr>
-<tr><td>Длинных стрелок при слоях, вычисленных по графу</td><td class="r">{before["layers"]["computed"]["long_arrows"]}</td><td class="r">{after["layers"]["computed"]["long_arrows"]}</td></tr></table>
-<p class="block">Улучшения: собранные функции вызывают инструменты одного уровня вместо циклов и индексов; соединение данных перенесено из репозиториев в вычисления, которые тестируются без хранилища.</p>
-<p class="block">Ухудшения: выросло число функций и узлов графа, путь до конструкций языка стал длиннее на один уровень.</p>""",
-        ),
-        slide(
-            "summary",
-            "Выводы",
-            """<ol class="block"><li>Функциональные инструменты применимы там, где цикл выполняет роль запроса: отбор, упорядочивание, ограничение, соединение данных.</li>
-<li>Собственный инструмент index_by использован в двух задачах; groupBy и pluck для них не подходят.</li>
-<li>Циклы с побочными эффектами и однострочные включения оставлены без изменений: замена не улучшает читаемость.</li>
-<li>В Python map и filter возвращают ленивые итераторы, промежуточный результат можно прочитать только один раз.</li></ol>""",
+            "Что изменилось",
+            text(
+                "До изменений из выбранных методов шло 12 стрелок в циклы, индексы, срезы и изменение списков на месте. "
+                "После ни одной: новые функции вызывают только инструменты.",
+                f"Функций с циклами в проекте стало {package_after['functions_with_loops']} вместо {package_before['functions_with_loops']}. "
+                "Поиск ревизий и лента аудита перестали обращаться к чужим таблицам из репозиториев, их можно проверять "
+                "тестами без хранилища.",
+                f"Хуже стало то, что функций больше: граф вокруг них вырос с {before['focus']['nodes']} до {after['focus']['nodes']} узлов, "
+                "а dotenv.parse из одной функции стал шестью.",
+            ),
         ),
     ]
 

@@ -46,19 +46,10 @@ ol li{margin-top:14px}
  #notes{display:none!important}
 }
 </style></head><body><div id="stage"><section class="slide cover" id="cover"><h1>Применение функциональных инструментов</h1>
-<p class="sub">Семинар 3. Проект dotmage-lite</p>
-<p class="meta">Репозиторий: yepIwt/tfp_seminar, ветка functional-tools</p>
-<aside>Тема доклада: применение функциональных инструментов к проекту dotmage-lite. В работе пять функций с циклами переписаны на цепочки из map, filter и sorted, выделен собственный инструмент index_by. Каждое изменение сохранено отдельным коммитом в ветке functional-tools.</aside></section>
-<section class="slide" id="state"><h2>Исходное состояние</h2><table class="block"><tr><th>Показатель</th><th class="r">Значение</th></tr>
-<tr><td>Функций в пакете</td><td class="r">262</td></tr>
-<tr><td>Функций с циклом, включением или генераторным выражением</td><td class="r">43</td></tr>
-<tr><td>Вызовов map, filter, reduce</td><td class="r">0</td></tr></table>
-<table class="block"><tr><th style="width:700px">Метод для замены</th><th>Задача</th></tr>
-<tr><td><span class="mono">RevisionRepository.list_stale</span></td><td>ревизии со старым ключом при ротации</td></tr>
-<tr><td><span class="mono">views.filter_events</span>, <span class="mono">user_names</span></td><td>лента журнала аудита</td></tr>
-<tr><td><span class="mono">dotenv.parse</span></td><td>разбор .env-файла</td></tr>
-<tr><td><span class="mono">access.owner_of</span></td><td>поиск владельца аккаунта</td></tr>
-<tr><td><span class="mono">query.filter_where</span></td><td>отбор по критериям для всех репозиториев</td></tr></table><p class="page"></p><aside>Для выбора мест изменения проведён анализ обработки коллекций. В пакете 262 функции, из них 43 содержат цикл, включение или генераторное выражение. Вызовов map, filter и reduce в исходном коде нет. Для замены выбраны пять методов, в которых цикл выполняет роль запроса к данным: поиск ревизий со старым ключом, формирование ленты аудита, разбор .env-файла, поиск владельца аккаунта и отбор по критериям. Первые два в исходном сервере были SQL-запросами и стали циклами при переносе данных в память.</aside></section>
+<p class="sub">Технологии функционального программирования в современных ИС. Семинар 3</p>
+<p class="meta">Проект dotmage-lite. Репозиторий yepIwt/tfp_seminar, ветка functional-tools</p>
+<aside>Тема доклада: применение функциональных инструментов. Работа сделана на том же проекте dotmage-lite, что и на прошлых семинарах. Это менеджер секретов для .env-файлов.</aside></section>
+<section class="slide" id="task"><h2>Задача</h2><p class="block">В проекте 262 функций, в 43 из них есть цикл, включение или генераторное выражение. Функции map, filter и reduce не используются ни разу.</p><p class="block">Нужно было найти циклы, которые можно заменить цепочкой функциональных инструментов, переписать их и по графу вызовов проверить, что изменилось.</p><p class="block">Выбраны места, где цикл отбирает, сортирует или соединяет данные: поиск ревизий со старым ключом (<span class="mono">list_stale</span>), лента журнала аудита (<span class="mono">filter_events</span>) и разбор .env-файла (<span class="mono">dotenv.parse</span>).</p><p class="page"></p><aside>Сначала я посмотрел, где в проекте вообще обходятся коллекции. Из 262 функций в 43 есть цикл, включение или генераторное выражение, а map и filter не используются ни разу. Не каждый цикл имеет смысл переписывать: если в цикле что-то сохраняется или печатается, map здесь не поможет. Поэтому я выбрал места, где цикл просто отбирает, сортирует или соединяет данные. Это поиск ревизий со старым ключом, лента журнала аудита и разбор .env-файла.</aside></section>
 <section class="slide" id="before"><h2>Граф вызовов до изменений</h2><div class="fig"><svg width="1680" height="567"
  viewBox="0.00 0.00 1723.00 581.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 576.5)">
@@ -635,38 +626,51 @@ ol li{margin-top:14px}
 </g>
 </g>
 </svg>
-</div><p class="legend block">Рамкой выделены методы, выбранные для замены. Нижний уровень: конструкции языка (красные) и функции стандартной библиотеки (синие).</p><p class="page"></p><aside>На графе представлены выбранные методы, вызывающие их функции на два уровня вверх и все вызываемые ими функции. Нижний уровень графа соответствует конструкциям языка и функциям стандартной библиотеки. Уровень функции определяется по графу: он на единицу больше уровня самой высокой из вызываемых функций. Выбранные методы выделены рамкой. Из них в конструкции языка ведут двенадцать стрелок: циклы, индексы, срезы и изменение списков на месте.</aside></section>
-<section class="slide" id="tool"><h2>Собственный инструмент <span class="mono">index_by</span></h2><div class="block"><pre>def index_by(items: Iterable[T], key: Callable[[T], K]) -&gt; dict[K, T]:
-    &quot;&quot;&quot;`{key(item): item}`: the last item wins on equal keys.&quot;&quot;&quot;
-    return {key(item): item for item in items}</pre></div>
-<p class="block">Выделен из построения словаря пользователей в <span class="mono">AuditRepository.user_names</span> и поиска окружений и приложений по id в <span class="mono">list_stale</span>. Используется в функциях 1 и 2.</p>
-<table class="block"><tr><th style="width:460px">Инструмент занятия 15</th><th>Отличие</th></tr>
-<tr><td><span class="mono">groupBy</span></td><td>значение по ключу: список; при уникальных id пришлось бы брать первый элемент</td></tr>
-<tr><td><span class="mono">frequenciesBy</span></td><td>значение по ключу: количество, а не элемент</td></tr>
-<tr><td><span class="mono">pluck</span></td><td>возвращает список значений поля, сам элемент теряется</td></tr></table><p class="page"></p><aside>В качестве собственного обобщённого инструмента выделена функция index_by. Она принимает коллекцию и функцию-ключ и возвращает словарь, в котором каждому ключу соответствует элемент. Инструмент выделен из двух мест исходного кода: построения словаря пользователей в репозитории аудита и поиска окружений и приложений по идентификатору в репозитории ревизий. По устройству он близок к groupBy и frequenciesBy из занятия 15 и отличается обработкой повторяющегося ключа. Так как идентификаторы уникальны, groupBy потребовал бы извлекать единственный элемент из каждого списка.</aside></section>
-<section class="slide" id="stale"><h2>Функция 1. <span class="mono">stale_revisions</span></h2><p class="block">Задача: ревизии аккаунта, зашифрованные старым ключом, по приложению, окружению и номеру. Вызывается из <span class="mono">RotationService</span>.</p><div class="stack block"><p class="cap">До</p><pre>rows = []
-for rev in self.table.values():
-    env = self.db.environments[rev.environment_id]
-    app = self.db.apps[env.app_id]
-    if app.account_id == account_id and rev.key_gen &lt; new_gen:
-        rows.append((rev, env.name, app.name))
-rows.sort(key=lambda row: (row[2], row[1], row[0].rev_number))
-return rows</pre><p class="cap">После</p><pre>envs_by_id = index_by(envs, attrgetter(&quot;id&quot;))
-apps_by_id = index_by(apps, attrgetter(&quot;id&quot;))
-outdated = filter(lambda revision: revision.key_gen &lt; new_gen, revisions)
-placed = map(partial(_place, envs_by_id, apps_by_id), outdated)
-owned = filter(lambda stale: stale.app.account_id == account_id, placed)
-return sorted(owned, key=attrgetter(&quot;app.name&quot;, &quot;env.name&quot;, &quot;revision.rev_number&quot;))</pre></div><p class="block">Инструменты: <span class="mono">index_by</span>, <span class="mono">filter</span>, <span class="mono">map</span>, <span class="mono">sorted</span></p><p class="page"></p><aside>Функция stale_revisions используется при ротации ключа. Она возвращает ревизии аккаунта, зашифрованные старым ключом, упорядоченные по приложению, окружению и номеру. Исходный метод репозитория обходил ревизии в цикле, обращался к таблицам окружений и приложений, накапливал кортежи и сортировал их на месте по индексам. В новой версии окружения и приложения индексируются функцией index_by, filter отбирает ревизии со старым ключом, map связывает ревизию с окружением и приложением, второй filter оставляет ревизии аккаунта, sorted задаёт порядок. Кортеж заменён структурой StaleRevision с именованными полями. Функция стала вычислением и тестируется без хранилища.</aside></section>
-<section class="slide" id="audit"><h2>Функция 2. <span class="mono">audit_feed</span></h2><p class="block">Задача: лента журнала аудита: новые события первыми, фильтры, ограничение количества, имя автора. Вызывается из <span class="mono">AuditService</span>.</p><div class="stack block"><p class="cap">До</p><pre>selected = [e for e in reversed(events)
+</div><p class="legend block">Рамкой выделены методы, которые будут заменены. Внизу конструкции языка (красные) и функции стандартной библиотеки (синие).</p><p class="page"></p><aside>Это граф вызовов до изменений. Сверху функции, которые вызывают выбранные методы, внизу конструкции языка и функции стандартной библиотеки. Уровень считается по графу: функция стоит на уровень выше самой высокой из тех, что она вызывает. Из выбранных методов идёт 12 стрелок прямо в циклы, индексы, срезы и append.</aside></section>
+<section class="slide" id="tool"><h2><span class="mono">index_by</span></h2><div class="block"><pre>def index_by(items: Iterable[T], key: Callable[[T], K]) -&gt; dict[K, T]:
+    return {key(item): item for item in items}
+
+
+users = [User(id=&quot;u1&quot;, name=&quot;alice&quot;), User(id=&quot;u2&quot;, name=&quot;bob&quot;)]
+index_by(users, attrgetter(&quot;id&quot;))
+# {&#x27;u1&#x27;: User(name=&#x27;alice&#x27;), &#x27;u2&#x27;: User(name=&#x27;bob&#x27;)}</pre></div><p class="block">Собственный инструмент: по коллекции и функции-ключу строит словарь «ключ → элемент». Выделен из <span class="mono">AuditRepository.user_names</span>, где словарь пользователей строился включением, и из <span class="mono">list_stale</span>, где окружение и приложение искались по id.</p><table class="block"><tr><th style="width:420px">Из занятия 15</th><th>Почему не подошёл</th></tr>
+<tr><td><span class="mono">groupBy</span></td><td>по ключу кладёт список; id уникальные, пришлось бы каждый раз брать [0]</td></tr>
+<tr><td><span class="mono">frequenciesBy</span></td><td>по ключу кладёт количество, а нужен сам элемент</td></tr>
+<tr><td><span class="mono">pluck</span></td><td>возвращает список значений поля, элемент теряется</td></tr></table><p class="page"></p><aside>Свой инструмент называется index_by. Он принимает коллекцию и функцию-ключ и строит словарь, где по ключу лежит сам элемент. В коде такой словарь уже строился в репозитории аудита, а в репозитории ревизий окружение и приложение искались по id. В занятии 15 ближе всего groupBy, но он кладёт по ключу список. У нас id уникальные, и пришлось бы каждый раз брать первый элемент.</aside></section>
+<section class="slide" id="stale1"><h2><span class="mono">stale_revisions</span></h2><div class="block"><pre>def list_stale(self, account_id: str, new_gen: int) -&gt; list[tuple[Revision, str, str]]:
+    rows = []
+    for rev in self.table.values():
+        env = self.db.environments[rev.environment_id]
+        app = self.db.apps[env.app_id]
+        if app.account_id == account_id and rev.key_gen &lt; new_gen:
+            rows.append((rev, env.name, app.name))
+    rows.sort(key=lambda row: (row[2], row[1], row[0].rev_number))
+    return rows</pre></div><p class="block">Метод репозитория ревизий, вызывается при ротации ключа. Обходит все ревизии, для каждой ищет окружение и приложение в других таблицах, подходящие складывает в список кортежей и сортирует его по row[2], row[1].</p><p class="page"></p><aside>Первая функция. При ротации ключа нужно найти ревизии, которые ещё зашифрованы старым ключом. Раньше это был метод репозитория: цикл по всем ревизиям, поиск окружения и приложения в других таблицах, кортежи в списке и сортировка по индексам кортежа.</aside></section>
+<section class="slide" id="stale2"><h2><span class="mono">stale_revisions</span></h2><div class="block"><pre>def stale_revisions(revisions, envs, apps, account_id, new_gen) -&gt; list[StaleRevision]:
+    # окружения и приложения по id
+    envs_by_id = index_by(envs, attrgetter(&quot;id&quot;))
+    apps_by_id = index_by(apps, attrgetter(&quot;id&quot;))
+    # ревизии со старым ключом
+    outdated = filter(lambda revision: revision.key_gen &lt; new_gen, revisions)
+    # к каждой ревизии её окружение и приложение
+    placed = map(partial(_place, envs_by_id, apps_by_id), outdated)
+    # только ревизии этого аккаунта
+    owned = filter(lambda stale: stale.app.account_id == account_id, placed)
+    return sorted(owned, key=attrgetter(&quot;app.name&quot;, &quot;env.name&quot;, &quot;revision.rev_number&quot;))</pre></div><p class="block">Теперь это функция в <span class="mono">domain/rotation.py</span>, её вызывает <span class="mono">RotationService</span>. Кортеж заменён на <span class="mono">StaleRevision(app, env, revision)</span>.</p><p class="page"></p><aside>Теперь это цепочка. Сначала index_by строит словари окружений и приложений. filter оставляет ревизии со старым ключом, map добавляет к каждой её окружение и приложение, второй filter оставляет ревизии нашего аккаунта, sorted сортирует. Вместо кортежа теперь StaleRevision с полями app, env и revision, поэтому в сортировке имена полей, а не индексы.</aside></section>
+<section class="slide" id="audit"><h2><span class="mono">audit_feed</span></h2><div class="stack block"><p class="cap">Было</p><pre># views.filter_events
+selected = [e for e in reversed(events)
             if (app_name is None or e.app_name == app_name)
             and (env_name is None or e.env_name == env_name)]
-names = {u.id: u.name for u in self.db.users.values() if u.account_id == account_id}
-return {&quot;events&quot;: [event_to_dict(e, names) for e in selected[:limit]]}</pre><p class="cap">После</p><pre>authors = index_by(users, attrgetter(&quot;id&quot;))
+return selected[:limit]
+# AuditRepository.user_names
+return {u.id: u.name for u in self.db.users.values() if u.account_id == account_id}
+# AuditService.list_events
+return {&quot;events&quot;: [event_to_dict(e, names) for e in events]}</pre><p class="cap">Стало</p><pre>authors = index_by(users, attrgetter(&quot;id&quot;))
 newest_first = reversed(events)
 relevant = filter(_about(app_name, env_name), newest_first)
 page = islice(relevant, limit)
-return list(map(partial(event_to_dict, authors=authors), page))</pre></div><p class="block">Инструменты: <span class="mono">index_by</span>, <span class="mono">reversed</span>, <span class="mono">filter</span>, <span class="mono">islice</span>, <span class="mono">map</span></p><p class="page"></p><aside>Функция audit_feed формирует ленту журнала аудита: события от новых к старым, фильтры по приложению и окружению, ограничение количества и имя автора. Ранее эта логика была распределена по трём местам: функции фильтрации, методу репозитория и сервису. В новой версии авторы индексируются функцией index_by, reversed задаёт порядок, filter применяет условия, islice ограничивает количество, map формирует ответ. Так как filter ленивый, islice прекращает чтение событий после заполнения страницы.</aside></section>
-<section class="slide" id="parse"><h2>Функция 3. <span class="mono">dotenv.parse</span></h2><p class="block">Задача: разбор .env-файла в словарь. Вызывается из <span class="mono">DotMage.push</span> и <span class="mono">DotMage.status</span>.</p><div class="duo block"><div><p class="cap">До</p><pre>result: dict[str, str] = {}
+return list(map(partial(event_to_dict, authors=authors), page))</pre></div><p class="block">Раньше лента аудита собиралась в трёх местах. islice берёт первые limit событий и дальше список не читает.</p><p class="page"></p><aside>Вторая функция, лента журнала аудита. Раньше она собиралась в трёх местах: фильтрация в views, словарь имён в репозитории и ещё одно включение в сервисе. Теперь одна функция. reversed, потому что события и так лежат в порядке записи. filter применяет фильтры по приложению и окружению, islice берёт первые limit событий, map превращает событие в словарь для ответа.</aside></section>
+<section class="slide" id="parse"><h2><span class="mono">dotenv.parse</span></h2><div class="duo block"><div><p class="cap">Было</p><pre>result: dict[str, str] = {}
 for raw_line in text.splitlines():
     line = raw_line.strip()
     if not line or line.startswith(&quot;#&quot;):
@@ -680,20 +684,17 @@ for raw_line in text.splitlines():
     if not key:
         continue
     result[key] = _parse_value(value.strip())
-return result</pre></div><div><p class="cap">После</p><pre>lines = map(str.strip, text.splitlines())
+return result</pre></div><div><p class="cap">Стало</p><pre>lines = map(str.strip, text.splitlines())
 statements = filter(_is_statement, lines)
 bare = map(_without_export, statements)
 parts = map(_split, bare)
 assignments = filter(_is_assignment, parts)
 pairs = map(_key_and_value, assignments)
-return dict(pairs)</pre></div></div><p class="block">Инструменты: <span class="mono">map</span>, <span class="mono">filter</span>, <span class="mono">dict</span></p><p class="page"></p><aside>Функция dotenv.parse разбирает текст .env-файла в словарь. Исходная версия содержит цикл с тремя операторами continue. Первый пропускает пустые строки и комментарии, второй и третий пропускают строки без знака равенства и без ключа. В новой версии первое условие вынесено в предикат _is_statement, второе и третье объединены в предикат _is_assignment, оба передаются в filter. Преобразования строки выполняются через map, словарь собирается функцией dict. Недостаток: число строк выросло за счёт пяти вспомогательных функций.</aside></section>
-<section class="slide" id="owner"><h2>Функции 4 и 5. <span class="mono">owner_of</span>, <span class="mono">filter_where</span></h2><p class="block">Задача: поиск самого раннего активного владельца; отбор по критериям с сортировкой.</p><div class="stack block"><p class="cap">owner_of, до</p><pre>return next((u for u in users
-             if u.role == &quot;owner&quot; and u.status == &quot;active&quot;), None)</pre><p class="cap">owner_of, после</p><pre>owners = filter(is_active_owner, users)
-return min(owners, key=attrgetter(&quot;created_at&quot;), default=None)</pre></div><div class="stack block"><p class="cap">filter_where, до</p><pre>selected = [item for item in items if matches(item, criteria)]
-if order_by is not None:
-    selected.sort(key=lambda item: getattr(item, order_by))
-return selected</pre><p class="cap">filter_where, после</p><pre>selected = filter(partial(matches, criteria=criteria), items)
-return sorted(selected, key=attrgetter(order_by)) if order_by is not None else list(selected)</pre></div><p class="block">Инструменты: <span class="mono">filter</span>, <span class="mono">min</span>, <span class="mono">sorted</span></p><p class="page"></p><aside>Функция owner_of возвращает самого раннего активного владельца аккаунта. Исходная версия возвращала первый подходящий элемент и была корректна только для списка, упорядоченного по дате создания. Новая версия отбирает владельцев функцией filter и выбирает самого раннего функцией min с ключом; это аналог инструмента maxKey из занятия 15. Аналогично изменена функция filter_where, через которую выполняются запросы всех репозиториев: включение и сортировка на месте заменены на filter и sorted.</aside></section>
+return dict(pairs)
+
+
+def _is_statement(line: str) -&gt; bool:
+    return bool(line) and not line.startswith(&quot;#&quot;)</pre></div></div><p class="block">Каждый continue заменён на filter с предикатом, остальные действия над строкой на map.</p><p class="page"></p><aside>Третья функция, разбор .env-файла. В старой версии цикл с тремя continue. Первый пропускает пустые строки и комментарии, это стало filter с предикатом _is_statement. Второй и третий пропускают строки без знака равенства и без ключа, это один filter с _is_assignment. Остальные шаги стали map. Строк при этом стало больше, потому что появились пять маленьких функций.</aside></section>
 <section class="slide" id="after"><h2>Граф вызовов после изменений</h2><div class="fig"><svg width="1680" height="378"
  viewBox="0.00 0.00 2998.00 674.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 669.5)">
@@ -1439,27 +1440,13 @@ return sorted(selected, key=attrgetter(order_by)) if order_by is not None else l
 </g>
 </g>
 </svg>
-</div><p class="legend block">Рамкой выделены собранные функции и index_by. Стрелок из собранных функций в конструкции языка нет.</p><p class="page"></p><aside>Граф после изменений. Рамкой выделены собранные функции и инструмент index_by. Из собранных функций не выходит ни одной стрелки в конструкции языка, только в функции стандартной библиотеки и в собственный инструмент. Циклы остались в index_by и во вспомогательной функции разбора кавычек. Уровень собранных функций вырос на единицу за счёт новых вспомогательных функций.</aside></section>
-<section class="slide" id="table"><h2>Функция, инструменты, что заменено</h2><table class="block"><tr><th style="width:380px">Функция</th><th style="width:640px">Инструменты</th><th>Что заменено</th></tr>
-<tr><td><span class="mono">stale_revisions</span></td><td><span class="mono">index_by, filter, map, sorted</span></td><td>цикл с обращением к чужим таблицам, append, sort по индексам кортежа</td></tr>
-<tr><td><span class="mono">audit_feed</span></td><td><span class="mono">index_by, reversed, filter, islice, map</span></td><td>три включения и срез в трёх местах кода</td></tr>
-<tr><td><span class="mono">dotenv.parse</span></td><td><span class="mono">map, filter, dict</span></td><td>цикл с тремя continue, срез, запись по ключу</td></tr>
-<tr><td><span class="mono">owner_of</span></td><td><span class="mono">filter, min</span></td><td>генераторное выражение и next</td></tr>
-<tr><td><span class="mono">filter_where</span></td><td><span class="mono">filter, sorted</span></td><td>включение и сортировка на месте</td></tr></table>
-<p class="block">Различных инструментов: 8 (<span class="mono">filter, map, sorted, reversed, islice, dict, min, index_by</span>). Из них принимают функцию: 5.</p>
-<p class="block">Длина цепочек: 4, 4 и 7 шагов. Каждая функция и инструмент оформлены отдельным коммитом.</p><p class="page"></p><aside>Сводная таблица изменений. Всего использовано восемь различных инструментов: filter, map, sorted, reversed, islice, dict, min и index_by. Если учитывать только инструменты, принимающие функцию, их пять. Наиболее длинные цепочки содержат четыре и семь шагов. Каждая функция и инструмент оформлены отдельными коммитами. Соответствие функций определению собранной функции проверяется автоматическим тестом по синтаксическому дереву.</aside></section>
-<section class="slide" id="compare"><h2>Оценка изменений по графу вызовов</h2><table class="block"><tr><th>Показатель</th><th class="r" style="width:200px">До</th><th class="r" style="width:200px">После</th></tr>
-<tr><td>Стрелок из выбранных функций в конструкции языка</td><td class="r">12</td><td class="r">0</td></tr>
-<tr><td>Функций с циклом, включением или генераторным выражением</td><td class="r">43</td><td class="r">36</td></tr>
-<tr><td>Вызовов map и filter</td><td class="r">0</td><td class="r">14</td></tr>
-<tr><td>Функций на графе вокруг выбранных</td><td class="r">25</td><td class="r">34</td></tr>
-<tr><td>Длинных стрелок при слоях, вычисленных по графу</td><td class="r">258</td><td class="r">266</td></tr></table>
-<p class="block">Улучшения: собранные функции вызывают инструменты одного уровня вместо циклов и индексов; соединение данных перенесено из репозиториев в вычисления, которые тестируются без хранилища.</p>
-<p class="block">Ухудшения: выросло число функций и узлов графа, путь до конструкций языка стал длиннее на один уровень.</p><p class="page"></p><aside>Оценка изменений по графу вызовов. Число стрелок из выбранных функций в конструкции языка уменьшилось с двенадцати до нуля. Функций с циклами стало тридцать шесть вместо сорока трёх. К улучшениям относятся однородный уровень абстракции в собранных функциях и перенос соединения данных из репозиториев в вычисления. К ухудшениям относятся рост числа функций и узлов графа, а также небольшой рост числа длинных стрелок при слоях, вычисленных по графу.</aside></section>
-<section class="slide" id="summary"><h2>Выводы</h2><ol class="block"><li>Функциональные инструменты применимы там, где цикл выполняет роль запроса: отбор, упорядочивание, ограничение, соединение данных.</li>
-<li>Собственный инструмент index_by использован в двух задачах; groupBy и pluck для них не подходят.</li>
-<li>Циклы с побочными эффектами и однострочные включения оставлены без изменений: замена не улучшает читаемость.</li>
-<li>В Python map и filter возвращают ленивые итераторы, промежуточный результат можно прочитать только один раз.</li></ol><p class="page"></p><aside>Выводы. Функциональные инструменты оказались полезны там, где цикл выполнял роль запроса: отбор, упорядочивание, ограничение и соединение данных. Собственный инструмент index_by применён в двух задачах. Циклы с побочными эффектами и однострочные включения оставлены без изменений, так как замена не улучшает читаемость. В Python функции map и filter возвращают ленивые итераторы, это необходимо учитывать при отладке. Доклад окончен, спасибо за внимание.</aside></section></div><div id="notes"></div><script>
+</div><p class="legend block">Рамкой выделены новые функции и index_by. Из них нет стрелок в циклы и индексы.</p><p class="page"></p><aside>Граф после изменений. Из новых функций больше нет стрелок в циклы и индексы, только в filter, map, sorted и index_by. Циклы остались внутри самого index_by и в функции, которая разбирает кавычки.</aside></section>
+<section class="slide" id="table"><h2>Функция, инструменты, что заменено</h2><table class="block"><tr><th style="width:380px">Функция</th><th style="width:600px">Инструменты</th><th>Что заменено</th></tr>
+<tr><td><span class="mono">stale_revisions</span></td><td><span class="mono">index_by, filter, map, sorted</span></td><td><span class="mono">RevisionRepository.list_stale</span>: цикл, append, sort</td></tr>
+<tr><td><span class="mono">audit_feed</span></td><td><span class="mono">index_by, reversed, filter, islice, map</span></td><td><span class="mono">filter_events</span>, <span class="mono">user_names</span>, включение в сервисе</td></tr>
+<tr><td><span class="mono">dotenv.parse</span></td><td><span class="mono">map, filter, dict</span></td><td>цикл с тремя continue</td></tr>
+<tr><td><span class="mono">owner_of</span></td><td><span class="mono">filter, min</span></td><td>генератор и next</td></tr></table><p class="block">Так же переписана <span class="mono">filter_where</span> (filter и sorted). Каждая функция и index_by в отдельном коммите.</p><p class="page"></p><aside>Здесь сводная таблица. Кроме трёх функций так же переписаны owner_of, поиск владельца аккаунта, и filter_where. Всего использовано восемь разных инструментов, из них пять принимают функцию: filter, map, sorted, min и index_by. Каждая функция и index_by сделаны отдельными коммитами, их можно посмотреть в репозитории.</aside></section>
+<section class="slide" id="compare"><h2>Что изменилось</h2><p class="block">До изменений из выбранных методов шло 12 стрелок в циклы, индексы, срезы и изменение списков на месте. После ни одной: новые функции вызывают только инструменты.</p><p class="block">Функций с циклами в проекте стало 36 вместо 43. Поиск ревизий и лента аудита перестали обращаться к чужим таблицам из репозиториев, их можно проверять тестами без хранилища.</p><p class="block">Хуже стало то, что функций больше: граф вокруг них вырос с 25 до 34 узлов, а dotenv.parse из одной функции стал шестью.</p><p class="page"></p><aside>Что изменилось по графу. Из выбранных методов было 12 стрелок в конструкции языка, стало ноль. Функций с циклами стало 36 вместо 43. Поиск ревизий и лента аудита теперь не лезут в чужие таблицы и проверяются тестами без хранилища. Минус в том, что функций стало больше: граф вокруг них вырос с 25 до 34 узлов, а разбор .env-файла из одной функции стал шестью. У меня всё.</aside></section></div><div id="notes"></div><script>
 const root=document.documentElement;
 const saved=(()=>{try{return localStorage.getItem('theme')}catch(e){return null}})();
 root.classList.toggle('dark',saved!=='light');
