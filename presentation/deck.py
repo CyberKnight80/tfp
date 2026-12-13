@@ -120,13 +120,13 @@ fit();show((parseInt(location.hash.slice(1))||1)-1);
 """
 
 
-def page(title: str, body: str, extra_css: str = "") -> str:
+def page(title: str, body: str, extra_css: str = "", extra_script: str = "") -> str:
     return (
         '<!doctype html>\n<html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{title}</title>"
         f'<style>{CSS}{extra_css}</style></head><body><div id="stage">{body}</div><div id="notes"></div>'
-        f"<script>{SCRIPT}</script></body></html>\n"
+        f"<script>{SCRIPT}{extra_script}</script></body></html>\n"
     )
 
 

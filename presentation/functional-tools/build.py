@@ -27,6 +27,18 @@ CSS = """
 .task{font-size:30px;color:var(--soft)}
 table.plain.dense td,table.plain.dense th{font-size:28px}
 .graph .legend{font-size:26px}
+@media screen{
+ html.dark{--bg:#1C1C1B;--ink:#EDECE7;--text:#D9D8D2;--soft:#C4C3BC;--cap:#A2A19A;--page:#8E8D86;--num:#8E8D86;--line:#3B3B38;--code:#272725;--calc:#86C795;--act:#EBA073}
+ html.dark,html.dark body{background:#111110}
+ html.dark .fig svg{filter:invert(.92) hue-rotate(180deg)}
+}
+"""
+
+THEME = """
+const root=document.documentElement;
+const saved=(()=>{try{return localStorage.getItem('theme')}catch(e){return null}})();
+root.classList.toggle('dark',saved!=='light');
+addEventListener('keydown',e=>{if(e.key==='t'||e.key==='е'){root.classList.toggle('dark');try{localStorage.setItem('theme',root.classList.contains('dark')?'dark':'light')}catch(e){}}});
 """
 
 
@@ -281,7 +293,7 @@ def slides() -> list[dict]:
 def build() -> tuple[str, str]:
     items = slides()
     body = "\n".join(item["html"] for item in items)
-    return page(TITLE, body, CSS), talk(items, QUESTIONS, minutes=10)
+    return page(TITLE, body, CSS, THEME), talk(items, QUESTIONS, minutes=10)
 
 
 if __name__ == "__main__":

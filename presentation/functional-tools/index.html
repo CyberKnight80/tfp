@@ -89,6 +89,11 @@ td.mono{font-size:30px}
 .task{font-size:30px;color:var(--soft)}
 table.plain.dense td,table.plain.dense th{font-size:28px}
 .graph .legend{font-size:26px}
+@media screen{
+ html.dark{--bg:#1C1C1B;--ink:#EDECE7;--text:#D9D8D2;--soft:#C4C3BC;--cap:#A2A19A;--page:#8E8D86;--num:#8E8D86;--line:#3B3B38;--code:#272725;--calc:#86C795;--act:#EBA073}
+ html.dark,html.dark body{background:#111110}
+ html.dark .fig svg{filter:invert(.92) hue-rotate(180deg)}
+}
 </style></head><body><div id="stage"><section class="slide cover" id="cover"><div class="top"><h1>Применение функциональных инструментов</h1><p class="sub">Цепочки из map, filter, sorted и собственный index_by в dotmage-lite</p></div>
 <div class="foot"><p>Исходный код: yepIwt/tfp_seminar, ветка functional-tools</p></div><aside>Здравствуйте. Я применил функциональные инструменты к своему проекту dotmage-lite. Это менеджер секретов для env-файлов с шифрованием на клиенте, тот же код, что на двух прошлых семинарах. Я собрал из инструментов пять функций и выделил свой обобщённый инструмент index_by. Каждая функция и инструмент сохранены в репозитории отдельными коммитами, ветка functional-tools.</aside></section>
 <section class="slide " id="where"><h2><span class="num">1.1</span>  Где код обходит коллекции</h2><div class="stats"><div><p class="big">262</p><p class="cap">функций в пакете</p></div>
@@ -1581,4 +1586,9 @@ addEventListener('resize',fit);
 addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))show(i+1);if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);if(e.key==='n'||e.key==='т')notes.classList.toggle('on')});
 addEventListener('click',e=>{if(e.clientY<innerHeight*.68||!notes.classList.contains('on'))show(e.clientX>innerWidth/2?i+1:i-1)});
 fit();show((parseInt(location.hash.slice(1))||1)-1);
+
+const root=document.documentElement;
+const saved=(()=>{try{return localStorage.getItem('theme')}catch(e){return null}})();
+root.classList.toggle('dark',saved!=='light');
+addEventListener('keydown',e=>{if(e.key==='t'||e.key==='е'){root.classList.toggle('dark');try{localStorage.setItem('theme',root.classList.contains('dark')?'dark':'light')}catch(e){}}});
 </script></body></html>
