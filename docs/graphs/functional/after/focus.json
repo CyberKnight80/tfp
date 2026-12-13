@@ -1,0 +1,14 @@
+{
+  "targets": [
+    "domain.rotation.stale_revisions",
+    "domain.views.audit_feed",
+    "dotenv.parse",
+    "domain.access.owner_of",
+    "domain.query.filter_where",
+    "functional.index_by"
+  ],
+  "shallow": [
+    "domain.access.owner_of",
+    "domain.query.filter_where"
+  ]
+}

@@ -109,11 +109,25 @@ c5d74b4  Выделение вычислений из действий
 
 Стрелок длиннее одного слоя: 187 → 16, слоёв: 8 → 6.
 
+## Функциональные инструменты (семинар 3)
+
+Пять функций собраны из функциональных инструментов, свой инструмент `index_by` выделен отдельно,
+каждый шаг отдельным коммитом.
+
+* [`docs/05-functional-analysis.md`](docs/05-functional-analysis.md): где код обходит коллекции, выбранные методы, граф «до».
+* [`docs/06-functional-tools.md`](docs/06-functional-tools.md): функции до и после, инструменты, таблица, граф «после», оценка.
+* [`docs/graphs/functional/`](docs/graphs/functional): графы вокруг выбранных функций с конструкциями языка.
+* `tools/callgraph/focus.py`: такой граф и метрики
+  (`python3 -m tools.callgraph.focus dotmage_lite docs/graphs/functional/after/layers.json docs/graphs/functional/after/focus.json docs/graphs/functional/after`).
+
+Функций с циклами или включениями: 43 → 36, вызовов `map`/`filter`: 0 → 14.
+
 ## Структура (после рефакторинга)
 
 ```
 dotmage_lite/
   models.py         данные: неизменяемые сущности (frozen dataclass), Actor
+  functional.py     общие функциональные инструменты: index_by
   domain/           вычисления: поиск, права, ревизии, команда, обновления copy-on-write, представление, diff `.env`
   constructors.py   вычисления: построение новых сущностей
   repositories.py   Repository[T] — единственное место, где меняется состояние
@@ -127,5 +141,5 @@ dotmage_lite/
   cli.py            консоль (cmd.Cmd)
 demo/session.txt    демо-сценарий
 docs/               анализ и описание рефакторинга
-tests/              тесты: поведение, вычисления, конструкторы, время, COW
+tests/              тесты: поведение, вычисления, конструкторы, время, COW, собранные функции
 ```

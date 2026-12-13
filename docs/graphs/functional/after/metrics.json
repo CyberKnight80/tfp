@@ -1,0 +1,109 @@
+{
+  "package": {
+    "functions": 272,
+    "functions_with_loops": 36,
+    "tool_calls": {
+      "all": 1,
+      "any": 2,
+      "dict": 3,
+      "filter": 7,
+      "islice": 2,
+      "list": 3,
+      "map": 7,
+      "min": 2,
+      "next": 2,
+      "reversed": 2,
+      "sorted": 4,
+      "zip": 2
+    }
+  },
+  "focus": {
+    "nodes": 46,
+    "language_nodes": 18,
+    "arrows": 102,
+    "targets": {
+      "domain.access.owner_of": {
+        "level": 2,
+        "constructs": [],
+        "tools": [
+          "filter",
+          "min"
+        ]
+      },
+      "domain.query.filter_where": {
+        "level": 2,
+        "constructs": [],
+        "tools": [
+          "filter",
+          "list",
+          "sorted"
+        ]
+      },
+      "domain.rotation.stale_revisions": {
+        "level": 3,
+        "constructs": [],
+        "tools": [
+          "filter",
+          "map",
+          "sorted"
+        ]
+      },
+      "domain.views.audit_feed": {
+        "level": 3,
+        "constructs": [],
+        "tools": [
+          "filter",
+          "islice",
+          "list",
+          "map",
+          "reversed"
+        ]
+      },
+      "dotenv.parse": {
+        "level": 4,
+        "constructs": [],
+        "tools": [
+          "dict",
+          "filter",
+          "map"
+        ]
+      },
+      "functional.index_by": {
+        "level": 1,
+        "constructs": [
+          "включение […]"
+        ],
+        "tools": []
+      }
+    }
+  },
+  "layers": {
+    "layers": 6,
+    "nodes": 289,
+    "arrows": 530,
+    "max_arrow": 5,
+    "arrows_by_length": {
+      "0": 196,
+      "1": 318,
+      "2": 12,
+      "4": 1,
+      "5": 3
+    },
+    "long_arrows": 16,
+    "functions_with_long_arrows": 11,
+    "functions_calling_bottom_directly": 10,
+    "upward_arrows": 0,
+    "computed": {
+      "layers": 11,
+      "max_arrow": 10,
+      "long_arrows": 266,
+      "functions_with_long_arrows": 92
+    },
+    "leaf_rule": {
+      "layers": 11,
+      "max_arrow": 10,
+      "long_arrows": 204,
+      "functions_with_long_arrows": 81
+    }
+  }
+}
