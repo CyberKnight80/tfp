@@ -13,21 +13,36 @@ _NEEDS_QUOTING = set(" \t\n\r\"'#=")
 
 def parse(text: str) -> dict[str, str]:
     """Parse ``.env`` text into a dict of string keys and values."""
-    result: dict[str, str] = {}
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("export "):
-            line = line[len("export ") :].lstrip()
-        if "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        key = key.strip()
-        if not key:
-            continue
-        result[key] = _parse_value(value.strip())
-    return result
+    lines = map(str.strip, text.splitlines())
+    statements = filter(_is_statement, lines)
+    bare = map(_without_export, statements)
+    parts = map(_split, bare)
+    assignments = filter(_is_assignment, parts)
+    pairs = map(_key_and_value, assignments)
+    return dict(pairs)
+
+
+def _is_statement(line: str) -> bool:
+    return bool(line) and not line.startswith("#")
+
+
+def _without_export(line: str) -> str:
+    return line.removeprefix("export ").lstrip()
+
+
+def _split(line: str) -> tuple[str, str, str]:
+    key, separator, value = line.partition("=")
+    return key.strip(), separator, value.strip()
+
+
+def _is_assignment(parts: tuple[str, str, str]) -> bool:
+    key, separator, _ = parts
+    return bool(key and separator)
+
+
+def _key_and_value(parts: tuple[str, str, str]) -> tuple[str, str]:
+    key, _, value = parts
+    return key, _parse_value(value)
 
 
 def _parse_value(value: str) -> str:

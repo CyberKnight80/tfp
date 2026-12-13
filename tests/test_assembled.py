@@ -18,6 +18,7 @@ OWN_TOOLS = ("index_by",)
 ASSEMBLED = (
     ("domain/rotation.py", "stale_revisions"),
     ("domain/views.py", "audit_feed"),
+    ("dotenv.py", "parse"),
 )
 
 
