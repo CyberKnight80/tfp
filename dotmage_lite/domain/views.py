@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from dotmage_lite.domain.team import invitation_status
 from dotmage_lite.models import (
@@ -135,11 +135,12 @@ def invitation_to_dict(i: Invitation, now: datetime) -> dict:
     }
 
 
-def event_to_dict(e: AuditLog, user_names: dict[str, str]) -> dict:
+def event_to_dict(e: AuditLog, authors: Mapping[str, User]) -> dict:
+    author = authors.get(e.user_id)
     return {
         "id": e.id,
         "device_id": e.device_id,
-        "user": user_names.get(e.user_id) if e.user_id else None,
+        "user": author.name if author else None,
         "action": e.action,
         "app_name": e.app_name,
         "env_name": e.env_name,

@@ -25,5 +25,5 @@ class AuditService:
             env_name=env_name,
             limit=limit,
         )
-        names = self.audit.user_names(actor.account_id)
-        return {"events": [event_to_dict(e, names) for e in events]}
+        authors = self.audit.authors(actor.account_id)
+        return {"events": [event_to_dict(e, authors) for e in events]}
