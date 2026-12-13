@@ -177,6 +177,11 @@ class FocusTest(unittest.TestCase):
         self.assertIn("names.first", focus.graph.nodes)
         self.assertNotIn("names.shout", focus.graph.nodes)
 
+    def test_language_is_drawn_only_below_the_targets(self) -> None:
+        focus = focus_graph(self.graph, self.bodies, ["names.upper"], set())
+        self.assertNotIn(("names.first", "lang:индекс x[k]"), focus.graph.edges)
+        self.assertIn(("names.names", "lang:цикл for"), focus.graph.edges)
+
     def test_shallow_target_keeps_only_direct_callers(self) -> None:
         focus = focus_graph(self.graph, self.bodies, ["names.upper"], {"names.upper"})
         self.assertNotIn("names.shout", focus.graph.nodes)
@@ -204,7 +209,7 @@ class FocusTest(unittest.TestCase):
     def test_dot_marks_targets(self) -> None:
         focus = focus_graph(self.graph, self.bodies, ["names.upper"], set())
         dot = focus_dot(focus, self.config)
-        self.assertIn('"names.upper" [label="names.upper"', dot)
+        self.assertIn('"names.upper" [label=<<FONT POINT-SIZE="19" COLOR="#5F5F5F">names</FONT><BR/>upper>', dot)
         self.assertIn("penwidth=5", dot)
 
 

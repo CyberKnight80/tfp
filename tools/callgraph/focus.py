@@ -2,6 +2,9 @@
 
 python -m tools.callgraph.focus PACKAGE LAYERS FOCUS OUT_DIR
 
+Language constructs are drawn for the targets and what they call: that is the
+code under study, the callers above only give context.
+
 FOCUS is a json file `{"targets": [...], "shallow": [...], "caller_depth": 2}`.
 The callers of a target are drawn up to `caller_depth` calls away (up to the
 entry points without it, only direct callers for a shallow target), together
@@ -18,6 +21,7 @@ import subprocess
 import sys
 from collections import Counter
 from dataclasses import dataclass
+from html import escape
 from pathlib import Path
 
 from tools.callgraph.config import Config, load_config
@@ -54,15 +58,17 @@ def focus_graph(
     if missing:
         raise KeyError(f"not in the graph: {sorted(missing)}")
     callers, callees = _neighbours(graph, reverse=True), _neighbours(graph)
-    kept = set(targets)
+    below = set(targets)
+    for target in targets:
+        below |= _reach(target, callees)
+    kept = set(below)
     for target in targets:
         kept |= _reach(target, callers, 1 if target in shallow else caller_depth)
-        kept |= _reach(target, callees)
     nodes = {name: graph.nodes[name] for name in kept}
     edges = {
         (source, target) for source, target in graph.edges if {source, target} <= kept
     }
-    for name in kept & bodies.keys():
+    for name in below & bodies.keys():
         for label in constructs(bodies[name]):
             nodes[LANG + label] = Node(LANG + label, "", label)
             edges.add((name, LANG + label))
@@ -166,7 +172,7 @@ def _is_language(name: str) -> bool:
 
 
 def _level_name(level: int) -> str:
-    return "уровень 0: язык и stdlib" if level == 0 else f"уровень {level}"
+    return "уровень 0\\nязык и stdlib" if level == 0 else f"уровень {level}"
 
 
 def _node(focus: Focus, config: Config, name: str) -> str:
@@ -177,19 +183,25 @@ def _node(focus: Focus, config: Config, name: str) -> str:
             if name.startswith(LANG)
             else (TOOL_FILL, TOOL_STROKE)
         )
-        return f'"{name}" [label="{node.label}", style="filled", fillcolor="{fill}", color="{stroke}"];'
+        label = node.label.replace(" ", "\\n", 1)
+        return f'"{name}" [label="{label}", style="filled", fillcolor="{fill}", color="{stroke}"];'
     category = config.category_of(name)
     width = ", penwidth=5" if name in focus.targets else ""
     return (
-        f'"{name}" [label="{_label(node)}", fillcolor="{FILL[category]}", '
+        f'"{name}" [label={_label(node)}, fillcolor="{FILL[category]}", '
         f'color="{STROKE[category]}"{width}];'
     )
 
 
 def _label(node: Node) -> str:
-    if "." in node.label:
-        return node.label
-    return f"{node.module.split('.')[-1]}.{node.label}"
+    """Two lines, owner over name, so that a level of the graph stays narrow."""
+    qualified = (
+        node.label
+        if "." in node.label
+        else f"{node.module.split('.')[-1]}.{node.label}"
+    )
+    owner, _, name = qualified.rpartition(".")
+    return f'<<FONT POINT-SIZE="19" COLOR="#5F5F5F">{escape(owner)}</FONT><BR/>{escape(name)}>'
 
 
 def _edge(source: str, target: str) -> str:

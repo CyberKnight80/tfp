@@ -19,8 +19,8 @@
   },
   "focus": {
     "nodes": 34,
-    "language_nodes": 17,
-    "arrows": 70,
+    "language_nodes": 16,
+    "arrows": 59,
     "targets": {
       "domain.access.owner_of": {
         "level": 2,
