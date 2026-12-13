@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Iterable, Mapping, Sequence
+from functools import partial
+from itertools import islice
+from operator import attrgetter
+from typing import Callable, Iterable, Mapping, Sequence
 
 from dotmage_lite.domain.rotation import StaleRevision
 from dotmage_lite.domain.team import invitation_status
+from dotmage_lite.functional import index_by
 from dotmage_lite.models import (
     App,
     AuditLog,
@@ -31,20 +35,25 @@ def iso(dt: datetime | None) -> str | None:
     return dt.isoformat() + "Z"
 
 
-def filter_events(
+def audit_feed(
     events: Sequence[AuditLog],
+    users: Iterable[User],
+    *,
     app_name: str | None = None,
     env_name: str | None = None,
     limit: int = 100,
-) -> list[AuditLog]:
-    """Newest first (events come in insertion order), optional app/env filters."""
-    selected = [
-        e
-        for e in reversed(events)
-        if (app_name is None or e.app_name == app_name)
-        and (env_name is None or e.env_name == env_name)
-    ]
-    return selected[:limit]
+) -> list[dict]:
+    """Newest first (events come in insertion order), optional app/env filters, authors by name."""
+    authors = index_by(users, attrgetter("id"))
+    newest_first = reversed(events)
+    relevant = filter(_about(app_name, env_name), newest_first)
+    page = islice(relevant, limit)
+    return list(map(partial(event_to_dict, authors=authors), page))
+
+
+def _about(app_name: str | None, env_name: str | None) -> Callable[[AuditLog], bool]:
+    """Matches events of the app and the environment; None matches any."""
+    return lambda event: app_name in (None, event.app_name) and env_name in (None, event.env_name)
 
 
 def env_to_dict(e: Environment) -> dict:

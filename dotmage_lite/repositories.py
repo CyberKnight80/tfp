@@ -14,13 +14,11 @@ state changes.
 
 from __future__ import annotations
 
-from operator import attrgetter
 from typing import Generic, TypeVar
 
 from dotmage_lite.db import InMemoryDB
 from dotmage_lite.domain.query import filter_where, find_where
-from dotmage_lite.functional import index_by
-from dotmage_lite.models import Account, App, AuditLog, Environment, Revision, User
+from dotmage_lite.models import Account, App, AuditLog, Environment, Revision
 
 T = TypeVar("T")
 
@@ -87,8 +85,3 @@ class RevisionRepository(Repository[Revision]):
 class AuditRepository(Repository[AuditLog]):
     def __init__(self, db: InMemoryDB) -> None:
         super().__init__(db.audit_log)
-        self.db = db
-
-    def authors(self, account_id: str) -> dict[str, User]:
-        users = filter_where(self.db.users.values(), account_id=account_id)
-        return index_by(users, attrgetter("id"))

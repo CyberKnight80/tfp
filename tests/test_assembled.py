@@ -15,7 +15,10 @@ from tools.callgraph.language import TOOLS, constructs, tool_calls
 
 PACKAGE = Path(__file__).resolve().parent.parent / "dotmage_lite"
 OWN_TOOLS = ("index_by",)
-ASSEMBLED = (("domain/rotation.py", "stale_revisions"),)
+ASSEMBLED = (
+    ("domain/rotation.py", "stale_revisions"),
+    ("domain/views.py", "audit_feed"),
+)
 
 
 def body(path: str, name: str) -> ast.FunctionDef:

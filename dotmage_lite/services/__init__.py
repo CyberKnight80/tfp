@@ -63,5 +63,5 @@ def build_services(
         device=DeviceService(devices, audit, tokens),
         user=UserService(accounts, users, invitations, devices, audit, tokens, token_ttl),
         rotation=RotationService(accounts, apps, envs, revisions, users, audit),
-        audit=AuditService(audit),
+        audit=AuditService(audit, users),
     )

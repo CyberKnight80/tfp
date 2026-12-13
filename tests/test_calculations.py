@@ -254,16 +254,25 @@ class StaleRevisionsTest(unittest.TestCase):
 
 
 class AuditAndClientCalculationsTest(unittest.TestCase):
-    def test_filter_events(self):
+    def test_audit_feed(self):
         events = [
             AuditLog(account_id="acc", action="push", created_at=NOW, app_name="shop", env_name="prod"),
             AuditLog(account_id="acc", action="push", created_at=NOW, app_name="shop", env_name="dev"),
             AuditLog(account_id="acc", action="app.created", created_at=NOW, app_name="blog"),
         ]
-        self.assertEqual(views.filter_events(events), events[::-1])
-        self.assertEqual(views.filter_events(events, app_name="shop"), [events[1], events[0]])
-        self.assertEqual(views.filter_events(events, env_name="prod"), [events[0]])
-        self.assertEqual(views.filter_events(events, limit=1), [events[2]])
+        bob = user("bob")
+        events[0] = replace(events[0], user_id=bob.id)
+
+        def feed(**filters) -> list[str]:
+            return [event["id"] for event in views.audit_feed(events, [bob], **filters)]
+
+        self.assertEqual(feed(), [e.id for e in events[::-1]])
+        self.assertEqual(feed(app_name="shop"), [events[1].id, events[0].id])
+        self.assertEqual(feed(env_name="prod"), [events[0].id])
+        self.assertEqual(feed(app_name="shop", env_name="dev"), [events[1].id])
+        self.assertEqual(feed(limit=1), [events[2].id])
+        self.assertEqual(views.audit_feed(events, [bob], env_name="prod")[0]["user"], "bob")
+        self.assertIsNone(views.audit_feed(events, [bob], limit=1)[0]["user"])
 
     def test_merge_and_unset_do_not_mutate(self):
         current = {"A": "1", "B": "2"}
