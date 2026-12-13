@@ -19,7 +19,7 @@ GRAPHS = ROOT / "docs" / "graphs" / "functional"
 TITLE = "Применение функциональных инструментов"
 
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap');
 :root{--bg:#FFFFFF;--ink:#1A1A1A;--muted:#5F5F5F;--rule:#BDBDBD;--code:#F4F4F4}
 @media screen{html.dark{--bg:#1B1B1B;--ink:#E6E6E6;--muted:#A3A3A3;--rule:#4A4A4A;--code:#252525}
  html.dark .fig svg{filter:invert(.9) hue-rotate(180deg)}}
