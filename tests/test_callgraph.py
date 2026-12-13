@@ -77,8 +77,11 @@ LOOPS_PACKAGE = {
         def first(items: list[str]) -> str:
             return upper(items)[0]
 
+        def bang() -> str:
+            return "!"
+
         def shout(items: list[str]) -> str:
-            return first(items) + "!"
+            return first(items) + bang()
     """,
 }
 LOOPS_CONFIG = {
@@ -179,6 +182,11 @@ class FocusTest(unittest.TestCase):
         self.assertEqual(focus.levels["lang:цикл for"], 0)
         self.assertEqual(focus.levels["names.names"], 1)
         self.assertEqual(focus.levels["names.upper"], 2)
+
+    def test_a_function_that_calls_nothing_stays_above_the_language(self) -> None:
+        focus = focus_graph(self.graph, self.bodies, ["names.bang"], set())
+        self.assertEqual(focus.levels["names.bang"], 1)
+        self.assertEqual(focus.levels["names.shout"], 2)
 
     def test_metrics_count_looping_functions_and_tool_calls(self) -> None:
         metrics = package_metrics(self.bodies)

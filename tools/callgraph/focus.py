@@ -23,7 +23,7 @@ from tools.callgraph.config import Config, load_config
 from tools.callgraph.graph import Graph, Node, build_graph
 from tools.callgraph.index import build_index
 from tools.callgraph.language import LOOPS, constructs, tool_calls
-from tools.callgraph.metrics import computed_levels, measure
+from tools.callgraph.metrics import measure
 from tools.callgraph.render import FILL, HEADER, NORMAL, STROKE
 
 LANG, TOOL = "lang:", "tool:"
@@ -68,7 +68,23 @@ def focus_graph(
             nodes[TOOL + tool] = Node(TOOL + tool, "", f"{tool}()")
             edges.add((name, TOOL + tool))
     focused = Graph(nodes, frozenset(edges), frozenset())
-    return Focus(focused, frozenset(targets), computed_levels(focused))
+    return Focus(focused, frozenset(targets), _levels(focused))
+
+
+def _levels(graph: Graph) -> dict[str, int]:
+    """0 for the language, otherwise one more than the highest callee (so at least 1)."""
+    callees = _neighbours(graph)
+    levels: dict[str, int] = {}
+
+    def level(name: str, path: frozenset[str]) -> int:
+        if name not in levels:
+            below = [level(t, path | {name}) for t in callees[name] if t not in path]
+            levels[name] = 0 if _is_language(name) else 1 + max(below, default=0)
+        return levels[name]
+
+    for name in graph.nodes:
+        level(name, frozenset())
+    return levels
 
 
 def package_metrics(bodies: dict[str, ast.FunctionDef]) -> dict:
