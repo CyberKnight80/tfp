@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Применение функциональных инструментов</title><style>
+@import url('https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{--bg:#FCFCFA;--ink:#161616;--text:#2A2A28;--soft:#3D3D3A;--cap:#5E5E59;--page:#6B6B66;--num:#77776F;--line:#C8C8C4;--code:#F1F0EB;--calc:#2B6338;--act:#9C3D0E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#E9E8E2;overflow:hidden}
+body{font-family:'PT Sans',Arial,sans-serif;color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;background:var(--bg);padding:112px 128px 136px;display:none;flex-direction:column;gap:32px}
+.slide.active{display:flex}
+h1{font:400 76px/1.15 'PT Serif',Georgia,serif;color:var(--ink)}
+h2{font:400 56px/1.15 'PT Serif',Georgia,serif;color:var(--ink)}
+h3{font:700 34px/1.2 'PT Sans',Arial,sans-serif;color:var(--ink)}
+.num{color:var(--num)}
+.cover{justify-content:space-between;padding:112px 128px}
+.cover .top{display:flex;flex-direction:column;gap:28px;padding-top:160px}
+.sub{font-size:40px;line-height:1.4;color:var(--soft)}
+.foot{display:flex;flex-direction:column;gap:10px;padding-top:28px;border-top:1px solid var(--line)}
+.foot p{font-size:30px;line-height:1.4;color:var(--text)}
+p,li,td,th{font-size:34px;line-height:1.35;color:var(--text)}
+.mono,.code,code{font-family:'JetBrains Mono','Courier New',monospace}
+.mono{font-size:.88em;color:var(--ink)}
+.calc{color:var(--calc);font-weight:700}.act{color:var(--act);font-weight:700}.dat{color:var(--page);font-weight:700}
+.arrow{color:var(--page)}
+.pairs{display:flex;flex-direction:column;gap:20px}
+.block{display:grid;grid-template-columns:1150px 1fr;column-gap:40px;align-items:center}
+.block .cap{grid-column:1 / 3}
+.aside-note{font-size:32px}
+.graph{padding:72px 128px 88px;gap:12px}
+.graph h2{font-size:48px}
+.page{position:absolute;right:128px;bottom:56px;width:120px;font-size:24px;color:var(--page);text-align:right}
+.cap{font-size:28px;color:var(--cap)}
+.muted{color:var(--page)}
+aside{display:none}
+.code{font-size:28px;line-height:1.4;white-space:pre;color:var(--ink);background:var(--code);padding:20px;overflow:hidden}
+.code .new{color:var(--calc)}
+.split{display:flex;gap:64px;align-items:flex-start;flex:1}
+.col{flex:1}.col.text{display:flex;flex-direction:column;gap:24px;flex:.8}
+.col.fig{flex:1.2}
+.fig svg{display:block}
+.fig.wide{flex:1;display:flex;justify-content:center;align-items:center;min-height:0}
+.legend{font-size:28px;line-height:1.4;color:var(--cap)}
+.legend i{display:inline-block;width:22px;height:22px;margin:0 10px 0 28px;vertical-align:-3px;border:2px solid var(--ink)}
+.legend i:first-child{margin-left:0}
+.legend .a{background:#F3DCCB;border-color:var(--act)}.legend .c{background:#D8E6DA;border-color:var(--calc)}.legend .d{background:#E9E8E2;border-color:var(--page)}
+.legend .l{height:0;width:40px;border:0;border-top:4px solid #B42318;vertical-align:5px}
+table.plain{width:100%;border-collapse:collapse}
+table.plain th{text-align:left;font-weight:700;color:var(--ink);border-bottom:2px solid var(--ink);padding:8px 12px}
+table.plain td{border-bottom:1px solid var(--line);padding:6px 12px}
+table.plain th.r,table.plain td.r{text-align:right}
+td.mono{font-size:30px}
+.cats{display:flex;gap:64px;margin-top:8px}
+.cats>div{flex:1;border-top:2px solid var(--ink);padding-top:12px}
+.cats p:last-child{font-size:31px}
+.cats span{display:block;font-family:'PT Serif',Georgia,serif;font-size:64px;line-height:1.1}
+.stats{display:flex;gap:48px;margin-top:16px}
+.stats>div{flex:1;border-top:2px solid var(--ink);padding-top:10px}
+.big{font:400 96px/1.05 'PT Serif',Georgia,serif;color:var(--ink)}
+.change{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.head{display:flex;align-items:baseline;gap:24px}
+.tag{font-size:30px;color:var(--act);font-weight:700}
+.motive{font-size:31px;color:var(--soft)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.pair .code{min-height:100px;font-size:26px;white-space:pre-wrap}
+.list{padding-left:36px;display:flex;flex-direction:column;gap:20px}
+.list li{font-size:36px;line-height:1.4}
+.note{font-size:30px;color:var(--soft);border-top:1px solid var(--line);padding-top:20px}
+.removed{display:flex;flex-direction:column;gap:2px}
+.removed p{font-size:32px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;align-items:stretch}
+.box{border:2px solid var(--ink);padding:24px 28px;display:flex;flex-direction:column;gap:14px}
+.box p{font-size:33px}
+#notes{position:fixed;left:0;right:0;bottom:0;background:#161616;color:#FCFCFA;font:18px/1.45 'PT Sans',Arial,sans-serif;padding:14px 24px;display:none;max-height:32vh;overflow:auto}
+#notes.on{display:block}
+@media print{
+ @page{size:1920px 1080px;margin:0}
+ html,body{height:auto;overflow:visible;background:var(--bg)}
+ #stage{position:static;transform:none!important;width:1920px;height:auto}
+ .slide{position:relative;display:flex!important;break-after:page;page-break-after:always}
+ #notes{display:none!important}
+}
+
+.stack{display:flex;flex-direction:column;gap:6px}
+.stack .code{font-size:22px;line-height:1.35;padding:12px 20px}
+.pair .code{font-size:22px;line-height:1.35;padding:12px 20px}
+.why{display:flex;flex-direction:column;gap:4px}
+.why p{font-size:28px}
+.why b{font-family:'JetBrains Mono','Courier New',monospace;font-weight:600;font-size:.9em;color:var(--calc)}
+.task{font-size:30px;color:var(--soft)}
+table.plain.dense td,table.plain.dense th{font-size:28px}
+.graph .legend{font-size:26px}
+</style></head><body><div id="stage"><section class="slide cover" id="cover"><div class="top"><h1>Применение функциональных инструментов</h1><p class="sub">Цепочки из map, filter, sorted и собственный index_by в dotmage-lite</p></div>
+<div class="foot"><p>Исходный код: yepIwt/tfp_seminar, ветка functional-tools</p></div><aside>Здравствуйте. Я применил функциональные инструменты к своему проекту dotmage-lite. Это менеджер секретов для env-файлов с шифрованием на клиенте, тот же код, что на двух прошлых семинарах. Я собрал из инструментов пять функций и выделил свой обобщённый инструмент index_by. Каждая функция и инструмент сохранены в репозитории отдельными коммитами, ветка functional-tools.</aside></section>
+<section class="slide " id="where"><h2><span class="num">1.1</span>  Где код обходит коллекции</h2><div class="stats"><div><p class="big">262</p><p class="cap">функций в пакете</p></div>
+<div><p class="big">43</p><p class="cap">с циклом, включением или генератором</p></div>
+<div><p class="big">0</p><p class="cap">вызовов map, filter, reduce</p></div></div>
+<table class="plain dense"><tr><th style="width:640px">Метод</th><th>Задача и конструкции языка</th></tr>
+<tr><td class="mono">RevisionRepository.list_stale</td><td>ревизии со старым ключом: for, индексы, .append, .sort</td></tr>
+<tr><td class="mono">views.filter_events, user_names</td><td>лента аудита: два включения, срез [:limit]</td></tr>
+<tr><td class="mono">dotenv.parse</td><td>текст .env в словарь: for с тремя continue</td></tr>
+<tr><td class="mono">access.owner_of, filter_where</td><td>владелец и отбор по критериям: генератор, .sort</td></tr></table><p class="page"></p><aside>Сначала я посчитал, где код обходит коллекции. В пакете двести шестьдесят две функции, в сорока трёх из них есть цикл, включение или генераторное выражение, а вызовов map, filter и reduce нет ни одного. Включения я считаю циклом, потому что это тот же for, просто в одну строку. Из сорока трёх я выбрал места, где цикл на самом деле запрос: ревизии со старым ключом, лента аудита, разбор env-файла, поиск владельца и отбор по критериям. Первые два в оригинальном сервере были SQL-запросами, при переносе в память они стали циклами.</aside></section>
+<section class="slide graph" id="before"><h2><span class="num">1.2</span>  Граф вызовов до</h2><div class="fig wide"><svg width="1664" height="263"
+ viewBox="0.00 0.00 3049.00 482.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 477.5)">
+<title>focus</title>
+<polygon fill="#fcfcfa" stroke="none" points="-4,4 -4,-477.5 3044.62,-477.5 3044.62,4 -4,4"/>
+<text xml:space="preserve" text-anchor="middle" x="1520.31" y="-9.7" font-family="PT Sans" font-size="24.00">красные: циклы, индексы, изменение на месте · синие: функциональные инструменты · толстая рамка: выбранные функции</text>
+<!-- L5 -->
+<g id="node1" class="node">
+<title>L5</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-445.2" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 5</text>
+</g>
+<!-- L4 -->
+<g id="node7" class="node">
+<title>L4</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-365.7" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 4</text>
+</g>
+<!-- L5&#45;&gt;L4 -->
+<!-- api.Api.audit -->
+<g id="node2" class="node">
+<title>api.Api.audit</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M652.62,-473.5C652.62,-473.5 562.38,-473.5 562.38,-473.5 556.38,-473.5 550.38,-467.5 550.38,-461.5 550.38,-461.5 550.38,-446 550.38,-446 550.38,-440 556.38,-434 562.38,-434 562.38,-434 652.62,-434 652.62,-434 658.62,-434 664.62,-440 664.62,-446 664.62,-446 664.62,-461.5 664.62,-461.5 664.62,-467.5 658.62,-473.5 652.62,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="607.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">Api.audit</text>
+</g>
+<!-- services.audit_service.AuditService.list_events -->
+<g id="node10" class="node">
+<title>services.audit_service.AuditService.list_events</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M734.75,-394C734.75,-394 480.25,-394 480.25,-394 474.25,-394 468.25,-388 468.25,-382 468.25,-382 468.25,-366.5 468.25,-366.5 468.25,-360.5 474.25,-354.5 480.25,-354.5 480.25,-354.5 734.75,-354.5 734.75,-354.5 740.75,-354.5 746.75,-360.5 746.75,-366.5 746.75,-366.5 746.75,-382 746.75,-382 746.75,-388 740.75,-394 734.75,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="607.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">AuditService.list_events</text>
+</g>
+<!-- api.Api.audit&#45;&gt;services.audit_service.AuditService.list_events -->
+<g id="edge6" class="edge">
+<title>api.Api.audit&#45;&gt;services.audit_service.AuditService.list_events</title>
+<path fill="none" stroke="#77776f" d="M607.5,-433.59C607.5,-424.65 607.5,-413.82 607.5,-403.93"/>
+<polygon fill="#77776f" stroke="#77776f" points="610.3,-403.97 607.5,-395.97 604.7,-403.97 610.3,-403.97"/>
+</g>
+<!-- cli.Console.do_push -->
+<g id="node3" class="node">
+<title>cli.Console.do_push</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2580.25,-473.5C2580.25,-473.5 2400.75,-473.5 2400.75,-473.5 2394.75,-473.5 2388.75,-467.5 2388.75,-461.5 2388.75,-461.5 2388.75,-446 2388.75,-446 2388.75,-440 2394.75,-434 2400.75,-434 2400.75,-434 2580.25,-434 2580.25,-434 2586.25,-434 2592.25,-440 2592.25,-446 2592.25,-446 2592.25,-461.5 2592.25,-461.5 2592.25,-467.5 2586.25,-473.5 2580.25,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2490.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">Console.do_push</text>
+</g>
+<!-- client.DotMage.push -->
+<g id="node8" class="node">
+<title>client.DotMage.push</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2942.75,-394C2942.75,-394 2790.25,-394 2790.25,-394 2784.25,-394 2778.25,-388 2778.25,-382 2778.25,-382 2778.25,-366.5 2778.25,-366.5 2778.25,-360.5 2784.25,-354.5 2790.25,-354.5 2790.25,-354.5 2942.75,-354.5 2942.75,-354.5 2948.75,-354.5 2954.75,-360.5 2954.75,-366.5 2954.75,-366.5 2954.75,-382 2954.75,-382 2954.75,-388 2948.75,-394 2942.75,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="2866.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.push</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;client.DotMage.push -->
+<g id="edge8" class="edge">
+<title>cli.Console.do_push&#45;&gt;client.DotMage.push</title>
+<path fill="none" stroke="#77776f" d="M2583.44,-433.59C2639.8,-421.98 2711.62,-407.17 2768.81,-395.39"/>
+<polygon fill="#77776f" stroke="#77776f" points="2769.11,-398.18 2776.38,-393.83 2767.98,-392.7 2769.11,-398.18"/>
+</g>
+<!-- lang:запись x[k] = v -->
+<g id="node34" class="node">
+<title>lang:запись x[k] = v</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2945,-76 2764,-76 2764,-36.5 2945,-36.5 2945,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2854.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">запись x[k] = v</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;lang:запись x[k] = v -->
+<g id="edge9" class="edge">
+<title>cli.Console.do_push&#45;&gt;lang:запись x[k] = v</title>
+<path fill="none" stroke="#b42318" d="M2587.61,-433.57C2659.32,-413.1 2744.5,-372.6 2744.5,-295.75 2744.5,-295.75 2744.5,-295.75 2744.5,-214.25 2744.5,-159.64 2789.69,-110.53 2822.14,-82.31"/>
+<polygon fill="#b42318" stroke="#b42318" points="2823.82,-84.56 2828.11,-77.25 2820.2,-80.29 2823.82,-84.56"/>
+</g>
+<!-- lang:индекс x[k] -->
+<g id="node36" class="node">
+<title>lang:индекс x[k]</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2199.38,-76 2053.62,-76 2053.62,-36.5 2199.38,-36.5 2199.38,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2126.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">индекс x[k]</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;lang:индекс x[k] -->
+<g id="edge10" class="edge">
+<title>cli.Console.do_push&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2388.52,-441.5C2301.54,-425.57 2190.5,-387.31 2190.5,-295.75 2190.5,-295.75 2190.5,-295.75 2190.5,-214.25 2190.5,-165.55 2163.77,-114.22 2144.86,-84.01"/>
+<polygon fill="#b42318" stroke="#b42318" points="2147.26,-82.56 2140.58,-77.34 2142.54,-85.58 2147.26,-82.56"/>
+</g>
+<!-- lang:срез x[a:b] -->
+<g id="node38" class="node">
+<title>lang:срез x[a:b]</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="1676.88,-76 1540.12,-76 1540.12,-36.5 1676.88,-36.5 1676.88,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1608.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">срез x[a:b]</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;lang:срез x[a:b] -->
+<g id="edge11" class="edge">
+<title>cli.Console.do_push&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M2388.4,-444.38C2209.09,-427.98 1846.86,-386.77 1744.5,-314.5 1664.49,-258.02 1627.67,-139.56 1614.51,-85.38"/>
+<polygon fill="#b42318" stroke="#b42318" points="1617.29,-84.97 1612.73,-77.82 1611.83,-86.24 1617.29,-84.97"/>
+</g>
+<!-- cli.Console.do_status -->
+<g id="node4" class="node">
+<title>cli.Console.do_status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2174,-473.5C2174,-473.5 1981,-473.5 1981,-473.5 1975,-473.5 1969,-467.5 1969,-461.5 1969,-461.5 1969,-446 1969,-446 1969,-440 1975,-434 1981,-434 1981,-434 2174,-434 2174,-434 2180,-434 2186,-440 2186,-446 2186,-446 2186,-461.5 2186,-461.5 2186,-467.5 2180,-473.5 2174,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2077.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">Console.do_status</text>
+</g>
+<!-- client.DotMage.status -->
+<g id="node9" class="node">
+<title>client.DotMage.status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2506.5,-394C2506.5,-394 2340.5,-394 2340.5,-394 2334.5,-394 2328.5,-388 2328.5,-382 2328.5,-382 2328.5,-366.5 2328.5,-366.5 2328.5,-360.5 2334.5,-354.5 2340.5,-354.5 2340.5,-354.5 2506.5,-354.5 2506.5,-354.5 2512.5,-354.5 2518.5,-360.5 2518.5,-366.5 2518.5,-366.5 2518.5,-382 2518.5,-382 2518.5,-388 2512.5,-394 2506.5,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="2423.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.status</text>
+</g>
+<!-- cli.Console.do_status&#45;&gt;client.DotMage.status -->
+<g id="edge12" class="edge">
+<title>cli.Console.do_status&#45;&gt;client.DotMage.status</title>
+<path fill="none" stroke="#77776f" d="M2163.03,-433.59C2213.24,-422.34 2276.8,-408.11 2328.57,-396.51"/>
+<polygon fill="#77776f" stroke="#77776f" points="2329.09,-399.27 2336.28,-394.79 2327.86,-393.8 2329.09,-399.27"/>
+</g>
+<!-- cli.Console.do_status&#45;&gt;lang:индекс x[k] -->
+<g id="edge13" class="edge">
+<title>cli.Console.do_status&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2080.97,-433.7C2089.4,-386.66 2111.02,-261.14 2121.5,-155.5 2123.82,-132.09 2125.09,-105.43 2125.77,-85.8"/>
+<polygon fill="#b42318" stroke="#b42318" points="2128.56,-86.09 2126.02,-78.01 2122.97,-85.91 2128.56,-86.09"/>
+</g>
+<!-- cli.Console.do_status&#45;&gt;lang:срез x[a:b] -->
+<g id="edge14" class="edge">
+<title>cli.Console.do_status&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M1968.55,-446.61C1872.7,-435.18 1736.59,-403.17 1658.5,-314.5 1600.87,-249.06 1601.51,-137.43 1605.47,-85.44"/>
+<polygon fill="#b42318" stroke="#b42318" points="1608.24,-85.88 1606.13,-77.67 1602.66,-85.4 1608.24,-85.88"/>
+</g>
+<!-- client.DotMage.set -->
+<g id="node5" class="node">
+<title>client.DotMage.set</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M3028.62,-473.5C3028.62,-473.5 2896.38,-473.5 2896.38,-473.5 2890.38,-473.5 2884.38,-467.5 2884.38,-461.5 2884.38,-461.5 2884.38,-446 2884.38,-446 2884.38,-440 2890.38,-434 2896.38,-434 2896.38,-434 3028.62,-434 3028.62,-434 3034.62,-434 3040.62,-440 3040.62,-446 3040.62,-446 3040.62,-461.5 3040.62,-461.5 3040.62,-467.5 3034.62,-473.5 3028.62,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2962.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.set</text>
+</g>
+<!-- client.DotMage.set&#45;&gt;client.DotMage.push -->
+<g id="edge17" class="edge">
+<title>client.DotMage.set&#45;&gt;client.DotMage.push</title>
+<path fill="none" stroke="#77776f" d="M2938.77,-433.59C2926.31,-423.53 2910.88,-411.08 2897.49,-400.27"/>
+<polygon fill="#77776f" stroke="#77776f" points="2899.45,-398.25 2891.47,-395.41 2895.93,-402.61 2899.45,-398.25"/>
+</g>
+<!-- client.DotMage.unset -->
+<g id="node6" class="node">
+<title>client.DotMage.unset</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2849.88,-473.5C2849.88,-473.5 2689.12,-473.5 2689.12,-473.5 2683.12,-473.5 2677.12,-467.5 2677.12,-461.5 2677.12,-461.5 2677.12,-446 2677.12,-446 2677.12,-440 2683.12,-434 2689.12,-434 2689.12,-434 2849.88,-434 2849.88,-434 2855.88,-434 2861.88,-440 2861.88,-446 2861.88,-446 2861.88,-461.5 2861.88,-461.5 2861.88,-467.5 2855.88,-473.5 2849.88,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2769.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.unset</text>
+</g>
+<!-- client.DotMage.unset&#45;&gt;client.DotMage.push -->
+<g id="edge21" class="edge">
+<title>client.DotMage.unset&#45;&gt;client.DotMage.push</title>
+<path fill="none" stroke="#77776f" d="M2793.48,-433.59C2806.07,-423.53 2821.65,-411.08 2835.19,-400.27"/>
+<polygon fill="#77776f" stroke="#77776f" points="2836.78,-402.58 2841.28,-395.4 2833.28,-398.21 2836.78,-402.58"/>
+</g>
+<!-- L3 -->
+<g id="node13" class="node">
+<title>L3</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-286.2" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 3</text>
+</g>
+<!-- L4&#45;&gt;L3 -->
+<!-- dotenv.parse -->
+<g id="node15" class="node">
+<title>dotenv.parse</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M2593,-314.5C2593,-314.5 2460,-314.5 2460,-314.5 2454,-314.5 2448,-308.5 2448,-302.5 2448,-302.5 2448,-287 2448,-287 2448,-281 2454,-275 2460,-275 2460,-275 2593,-275 2593,-275 2599,-275 2605,-281 2605,-287 2605,-287 2605,-302.5 2605,-302.5 2605,-308.5 2599,-314.5 2593,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2526.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv.parse</text>
+</g>
+<!-- client.DotMage.push&#45;&gt;dotenv.parse -->
+<g id="edge15" class="edge">
+<title>client.DotMage.push&#45;&gt;dotenv.parse</title>
+<path fill="none" stroke="#77776f" d="M2782.46,-354.09C2732,-342.59 2667.83,-327.96 2616.36,-316.23"/>
+<polygon fill="#77776f" stroke="#77776f" points="2617.13,-313.54 2608.71,-314.49 2615.89,-319 2617.13,-313.54"/>
+</g>
+<!-- tool:dict -->
+<g id="node42" class="node">
+<title>tool:dict</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="3040,-76 2967,-76 2967,-36.5 3040,-36.5 3040,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3003.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">dict()</text>
+</g>
+<!-- client.DotMage.push&#45;&gt;tool:dict -->
+<g id="edge16" class="edge">
+<title>client.DotMage.push&#45;&gt;tool:dict</title>
+<path fill="none" stroke="#2f5da8" d="M2874.66,-354.43C2897.83,-300.99 2964.11,-148.11 2991.47,-85.01"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2993.99,-86.21 2994.61,-77.76 2988.86,-83.99 2993.99,-86.21"/>
+</g>
+<!-- client.DotMage.status&#45;&gt;dotenv.parse -->
+<g id="edge18" class="edge">
+<title>client.DotMage.status&#45;&gt;dotenv.parse</title>
+<path fill="none" stroke="#77776f" d="M2448.96,-354.09C2461.63,-344.56 2477.15,-332.89 2490.96,-322.49"/>
+<polygon fill="#77776f" stroke="#77776f" points="2492.52,-324.82 2497.23,-317.78 2489.15,-320.35 2492.52,-324.82"/>
+</g>
+<!-- client.DotMage.status&#45;&gt;lang:индекс x[k] -->
+<g id="edge19" class="edge">
+<title>client.DotMage.status&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2405.18,-354.01C2380.35,-327.71 2334.93,-278.78 2298.5,-235 2255.92,-183.82 2255.17,-162.48 2207.5,-116 2194.59,-103.41 2178.84,-91.38 2164.67,-81.51"/>
+<polygon fill="#b42318" stroke="#b42318" points="2166.42,-79.32 2158.23,-77.12 2163.26,-83.94 2166.42,-79.32"/>
+</g>
+<!-- client.DotMage.status&#45;&gt;tool:dict -->
+<g id="edge20" class="edge">
+<title>client.DotMage.status&#45;&gt;tool:dict</title>
+<path fill="none" stroke="#2f5da8" d="M2505.27,-354.03C2540.39,-344.35 2581.34,-331.1 2616.5,-314.5 2759.17,-247.15 2909.69,-132.59 2972.82,-82.24"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2974.4,-84.56 2978.9,-77.37 2970.9,-80.19 2974.4,-84.56"/>
+</g>
+<!-- repositories.Repository.filter -->
+<g id="node16" class="node">
+<title>repositories.Repository.filter</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M997.5,-314.5C997.5,-314.5 831.5,-314.5 831.5,-314.5 825.5,-314.5 819.5,-308.5 819.5,-302.5 819.5,-302.5 819.5,-287 819.5,-287 819.5,-281 825.5,-275 831.5,-275 831.5,-275 997.5,-275 997.5,-275 1003.5,-275 1009.5,-281 1009.5,-287 1009.5,-287 1009.5,-302.5 1009.5,-302.5 1009.5,-308.5 1003.5,-314.5 997.5,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="914.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">Repository.filter</text>
+</g>
+<!-- services.audit_service.AuditService.list_events&#45;&gt;repositories.Repository.filter -->
+<g id="edge52" class="edge">
+<title>services.audit_service.AuditService.list_events&#45;&gt;repositories.Repository.filter</title>
+<path fill="none" stroke="#77776f" d="M683.39,-354.09C727.67,-342.91 783.64,-328.78 829.41,-317.23"/>
+<polygon fill="#77776f" stroke="#77776f" points="829.88,-320 836.95,-315.33 828.51,-314.57 829.88,-320"/>
+</g>
+<!-- domain.views.filter_events -->
+<g id="node27" class="node">
+<title>domain.views.filter_events</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M379.12,-155.5C379.12,-155.5 183.88,-155.5 183.88,-155.5 177.88,-155.5 171.88,-149.5 171.88,-143.5 171.88,-143.5 171.88,-128 171.88,-128 171.88,-122 177.88,-116 183.88,-116 183.88,-116 379.12,-116 379.12,-116 385.12,-116 391.12,-122 391.12,-128 391.12,-128 391.12,-143.5 391.12,-143.5 391.12,-149.5 385.12,-155.5 379.12,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="281.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">views.filter_events</text>
+</g>
+<!-- services.audit_service.AuditService.list_events&#45;&gt;domain.views.filter_events -->
+<g id="edge49" class="edge">
+<title>services.audit_service.AuditService.list_events&#45;&gt;domain.views.filter_events</title>
+<path fill="none" stroke="#77776f" d="M581.1,-354.1C523.01,-311.95 384.03,-211.13 317.8,-163.08"/>
+<polygon fill="#77776f" stroke="#77776f" points="319.82,-161.09 311.7,-158.66 316.53,-165.62 319.82,-161.09"/>
+</g>
+<!-- repositories.AuditRepository.user_names -->
+<g id="node29" class="node">
+<title>repositories.AuditRepository.user_names</title>
+<path fill="#f3dccb" stroke="#9c3d0e" stroke-width="5" d="M729.5,-155.5C729.5,-155.5 425.5,-155.5 425.5,-155.5 419.5,-155.5 413.5,-149.5 413.5,-143.5 413.5,-143.5 413.5,-128 413.5,-128 413.5,-122 419.5,-116 425.5,-116 425.5,-116 729.5,-116 729.5,-116 735.5,-116 741.5,-122 741.5,-128 741.5,-128 741.5,-143.5 741.5,-143.5 741.5,-149.5 735.5,-155.5 729.5,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="577.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">AuditRepository.user_names</text>
+</g>
+<!-- services.audit_service.AuditService.list_events&#45;&gt;repositories.AuditRepository.user_names -->
+<g id="edge51" class="edge">
+<title>services.audit_service.AuditService.list_events&#45;&gt;repositories.AuditRepository.user_names</title>
+<path fill="none" stroke="#77776f" d="M605.1,-354.3C599.91,-313.4 587.63,-216.57 581.34,-167.06"/>
+<polygon fill="#77776f" stroke="#77776f" points="584.15,-166.9 580.36,-159.32 578.59,-167.6 584.15,-166.9"/>
+</g>
+<!-- lang:включение […] -->
+<g id="node32" class="node">
+<title>lang:включение […]</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="867.5,-76 683.5,-76 683.5,-36.5 867.5,-36.5 867.5,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="775.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">включение […]</text>
+</g>
+<!-- services.audit_service.AuditService.list_events&#45;&gt;lang:включение […] -->
+<g id="edge50" class="edge">
+<title>services.audit_service.AuditService.list_events&#45;&gt;lang:включение […]</title>
+<path fill="none" stroke="#b42318" d="M623.66,-354.23C653.61,-317.99 717.84,-235.52 752.5,-155.5 762.25,-132.98 768.22,-105.69 771.62,-85.59"/>
+<polygon fill="#b42318" stroke="#b42318" points="774.36,-86.19 772.85,-77.85 768.83,-85.31 774.36,-86.19"/>
+</g>
+<!-- services.auth_service.AuthService._owner_id -->
+<g id="node11" class="node">
+<title>services.auth_service.AuthService._owner_id</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M1035,-394C1035,-394 794,-394 794,-394 788,-394 782,-388 782,-382 782,-382 782,-366.5 782,-366.5 782,-360.5 788,-354.5 794,-354.5 794,-354.5 1035,-354.5 1035,-354.5 1041,-354.5 1047,-360.5 1047,-366.5 1047,-366.5 1047,-382 1047,-382 1047,-388 1041,-394 1035,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="914.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">AuthService._owner_id</text>
+</g>
+<!-- services.auth_service.AuthService._owner_id&#45;&gt;repositories.Repository.filter -->
+<g id="edge54" class="edge">
+<title>services.auth_service.AuthService._owner_id&#45;&gt;repositories.Repository.filter</title>
+<path fill="none" stroke="#77776f" d="M914.5,-354.09C914.5,-345.15 914.5,-334.32 914.5,-324.43"/>
+<polygon fill="#77776f" stroke="#77776f" points="917.3,-324.47 914.5,-316.47 911.7,-324.47 917.3,-324.47"/>
+</g>
+<!-- domain.access.owner_of -->
+<g id="node25" class="node">
+<title>domain.access.owner_of</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M1283.38,-155.5C1283.38,-155.5 1113.62,-155.5 1113.62,-155.5 1107.62,-155.5 1101.62,-149.5 1101.62,-143.5 1101.62,-143.5 1101.62,-128 1101.62,-128 1101.62,-122 1107.62,-116 1113.62,-116 1113.62,-116 1283.38,-116 1283.38,-116 1289.38,-116 1295.38,-122 1295.38,-128 1295.38,-128 1295.38,-143.5 1295.38,-143.5 1295.38,-149.5 1289.38,-155.5 1283.38,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1198.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">access.owner_of</text>
+</g>
+<!-- services.auth_service.AuthService._owner_id&#45;&gt;domain.access.owner_of -->
+<g id="edge53" class="edge">
+<title>services.auth_service.AuthService._owner_id&#45;&gt;domain.access.owner_of</title>
+<path fill="none" stroke="#77776f" d="M963.06,-354.1C982.76,-344.5 1004.57,-331.29 1020.5,-314.5 1061,-271.82 1036.93,-237.14 1078.5,-195.5 1092.3,-181.67 1110.01,-170.59 1127.56,-161.93"/>
+<polygon fill="#77776f" stroke="#77776f" points="1128.74,-164.47 1134.78,-158.52 1126.35,-159.41 1128.74,-164.47"/>
+</g>
+<!-- services.rotation_service.RotationService.complete -->
+<g id="node12" class="node">
+<title>services.rotation_service.RotationService.complete</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M1356.25,-394C1356.25,-394 1080.75,-394 1080.75,-394 1074.75,-394 1068.75,-388 1068.75,-382 1068.75,-382 1068.75,-366.5 1068.75,-366.5 1068.75,-360.5 1074.75,-354.5 1080.75,-354.5 1080.75,-354.5 1356.25,-354.5 1356.25,-354.5 1362.25,-354.5 1368.25,-360.5 1368.25,-366.5 1368.25,-366.5 1368.25,-382 1368.25,-382 1368.25,-388 1362.25,-394 1356.25,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="1218.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService.complete</text>
+</g>
+<!-- services.rotation_service.RotationService.complete&#45;&gt;repositories.Repository.filter -->
+<g id="edge58" class="edge">
+<title>services.rotation_service.RotationService.complete&#45;&gt;repositories.Repository.filter</title>
+<path fill="none" stroke="#77776f" d="M1143.35,-354.09C1099.6,-342.94 1044.31,-328.84 999.04,-317.3"/>
+<polygon fill="#77776f" stroke="#77776f" points="999.75,-314.59 991.3,-315.33 998.36,-320.02 999.75,-314.59"/>
+</g>
+<!-- domain.access.acting_user -->
+<g id="node19" class="node">
+<title>domain.access.acting_user</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1297.5,-235C1297.5,-235 1101.5,-235 1101.5,-235 1095.5,-235 1089.5,-229 1089.5,-223 1089.5,-223 1089.5,-207.5 1089.5,-207.5 1089.5,-201.5 1095.5,-195.5 1101.5,-195.5 1101.5,-195.5 1297.5,-195.5 1297.5,-195.5 1303.5,-195.5 1309.5,-201.5 1309.5,-207.5 1309.5,-207.5 1309.5,-223 1309.5,-223 1309.5,-229 1303.5,-235 1297.5,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="1199.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">access.acting_user</text>
+</g>
+<!-- services.rotation_service.RotationService.complete&#45;&gt;domain.access.acting_user -->
+<g id="edge57" class="edge">
+<title>services.rotation_service.RotationService.complete&#45;&gt;domain.access.acting_user</title>
+<path fill="none" stroke="#77776f" d="M1216.21,-354.31C1212.9,-326.97 1206.76,-276.22 1202.91,-244.46"/>
+<polygon fill="#77776f" stroke="#77776f" points="1205.72,-244.36 1201.98,-236.76 1200.16,-245.04 1205.72,-244.36"/>
+</g>
+<!-- services.rotation_service.RotationService._stale_count -->
+<g id="node22" class="node">
+<title>services.rotation_service.RotationService._stale_count</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2031.5,-235C2031.5,-235 1721.5,-235 1721.5,-235 1715.5,-235 1709.5,-229 1709.5,-223 1709.5,-223 1709.5,-207.5 1709.5,-207.5 1709.5,-201.5 1715.5,-195.5 1721.5,-195.5 1721.5,-195.5 2031.5,-195.5 2031.5,-195.5 2037.5,-195.5 2043.5,-201.5 2043.5,-207.5 2043.5,-207.5 2043.5,-223 2043.5,-223 2043.5,-229 2037.5,-235 2031.5,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="1876.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService._stale_count</text>
+</g>
+<!-- services.rotation_service.RotationService.complete&#45;&gt;services.rotation_service.RotationService._stale_count -->
+<g id="edge59" class="edge">
+<title>services.rotation_service.RotationService.complete&#45;&gt;services.rotation_service.RotationService._stale_count</title>
+<path fill="none" stroke="#77776f" d="M1366.72,-354.03C1431.31,-344.33 1507.61,-331.06 1575.5,-314.5 1660.89,-293.67 1757.03,-260.53 1817.18,-238.59"/>
+<polygon fill="#77776f" stroke="#77776f" points="1817.82,-241.34 1824.37,-235.96 1815.89,-236.08 1817.82,-241.34"/>
+</g>
+<!-- L2 -->
+<g id="node18" class="node">
+<title>L2</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-206.7" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 2</text>
+</g>
+<!-- L3&#45;&gt;L2 -->
+<!-- api.Api.rotate_status -->
+<g id="node14" class="node">
+<title>api.Api.rotate_status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M1552.5,-314.5C1552.5,-314.5 1374.5,-314.5 1374.5,-314.5 1368.5,-314.5 1362.5,-308.5 1362.5,-302.5 1362.5,-302.5 1362.5,-287 1362.5,-287 1362.5,-281 1368.5,-275 1374.5,-275 1374.5,-275 1552.5,-275 1552.5,-275 1558.5,-275 1564.5,-281 1564.5,-287 1564.5,-287 1564.5,-302.5 1564.5,-302.5 1564.5,-308.5 1558.5,-314.5 1552.5,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1463.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">Api.rotate_status</text>
+</g>
+<!-- services.rotation_service.RotationService.status -->
+<g id="node23" class="node">
+<title>services.rotation_service.RotationService.status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M1583.25,-235C1583.25,-235 1343.75,-235 1343.75,-235 1337.75,-235 1331.75,-229 1331.75,-223 1331.75,-223 1331.75,-207.5 1331.75,-207.5 1331.75,-201.5 1337.75,-195.5 1343.75,-195.5 1343.75,-195.5 1583.25,-195.5 1583.25,-195.5 1589.25,-195.5 1595.25,-201.5 1595.25,-207.5 1595.25,-207.5 1595.25,-223 1595.25,-223 1595.25,-229 1589.25,-235 1583.25,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="1463.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService.status</text>
+</g>
+<!-- api.Api.rotate_status&#45;&gt;services.rotation_service.RotationService.status -->
+<g id="edge7" class="edge">
+<title>api.Api.rotate_status&#45;&gt;services.rotation_service.RotationService.status</title>
+<path fill="none" stroke="#77776f" d="M1463.5,-274.59C1463.5,-265.65 1463.5,-254.82 1463.5,-244.93"/>
+<polygon fill="#77776f" stroke="#77776f" points="1466.3,-244.97 1463.5,-236.97 1460.7,-244.97 1466.3,-244.97"/>
+</g>
+<!-- dotenv._parse_value -->
+<g id="node21" class="node">
+<title>dotenv._parse_value</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M2535.88,-235C2535.88,-235 2321.12,-235 2321.12,-235 2315.12,-235 2309.12,-229 2309.12,-223 2309.12,-223 2309.12,-207.5 2309.12,-207.5 2309.12,-201.5 2315.12,-195.5 2321.12,-195.5 2321.12,-195.5 2535.88,-195.5 2535.88,-195.5 2541.88,-195.5 2547.88,-201.5 2547.88,-207.5 2547.88,-207.5 2547.88,-223 2547.88,-223 2547.88,-229 2541.88,-235 2535.88,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="2428.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._parse_value</text>
+</g>
+<!-- dotenv.parse&#45;&gt;dotenv._parse_value -->
+<g id="edge40" class="edge">
+<title>dotenv.parse&#45;&gt;dotenv._parse_value</title>
+<path fill="none" stroke="#77776f" d="M2499.72,-272.57C2487.4,-262.83 2472.71,-251.21 2459.88,-241.06"/>
+<polygon fill="#77776f" stroke="#77776f" points="2461.77,-238.99 2453.75,-236.22 2458.29,-243.38 2461.77,-238.99"/>
+</g>
+<!-- dotenv.parse&#45;&gt;lang:запись x[k] = v -->
+<g id="edge41" class="edge">
+<title>dotenv.parse&#45;&gt;lang:запись x[k] = v</title>
+<path fill="none" stroke="#b42318" d="M2570.9,-272.62C2589.67,-262.59 2611.15,-249.61 2628.5,-235 2681.13,-190.69 2672.94,-157.91 2727.5,-116 2746.46,-101.43 2769.62,-89.38 2790.94,-80.06"/>
+<polygon fill="#b42318" stroke="#b42318" points="2791.98,-82.67 2798.24,-76.96 2789.79,-77.51 2791.98,-82.67"/>
+</g>
+<!-- dotenv.parse&#45;&gt;lang:срез x[a:b] -->
+<g id="edge42" class="edge">
+<title>dotenv.parse&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M2445.89,-274.73C2352.24,-253.15 2192.87,-218.05 2054.5,-195.5 1905.2,-171.17 1854.13,-218.28 1716.5,-155.5 1711.6,-153.26 1665.51,-110.61 1635.15,-82.24"/>
+<polygon fill="#b42318" stroke="#b42318" points="1637.41,-80.53 1629.66,-77.11 1633.59,-84.62 1637.41,-80.53"/>
+</g>
+<!-- lang:цикл for -->
+<g id="node39" class="node">
+<title>lang:цикл for</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2329.62,-76 2221.38,-76 2221.38,-36.5 2329.62,-36.5 2329.62,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2275.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">цикл for</text>
+</g>
+<!-- dotenv.parse&#45;&gt;lang:цикл for -->
+<g id="edge43" class="edge">
+<title>dotenv.parse&#45;&gt;lang:цикл for</title>
+<path fill="none" stroke="#b42318" d="M2554.81,-272.65C2598.56,-237.57 2673.19,-166.16 2629.5,-116 2586.91,-67.11 2403.92,-89.46 2340.5,-76 2340.07,-75.91 2339.64,-75.82 2339.2,-75.72"/>
+<polygon fill="#b42318" stroke="#b42318" points="2339.87,-73 2331.45,-73.92 2338.61,-78.46 2339.87,-73"/>
+</g>
+<!-- domain.query.filter_where -->
+<g id="node20" class="node">
+<title>domain.query.filter_where</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M1009.88,-235C1009.88,-235 819.12,-235 819.12,-235 813.12,-235 807.12,-229 807.12,-223 807.12,-223 807.12,-207.5 807.12,-207.5 807.12,-201.5 813.12,-195.5 819.12,-195.5 819.12,-195.5 1009.88,-195.5 1009.88,-195.5 1015.88,-195.5 1021.88,-201.5 1021.88,-207.5 1021.88,-207.5 1021.88,-223 1021.88,-223 1021.88,-229 1015.88,-235 1009.88,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="914.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">query.filter_where</text>
+</g>
+<!-- repositories.Repository.filter&#45;&gt;domain.query.filter_where -->
+<g id="edge45" class="edge">
+<title>repositories.Repository.filter&#45;&gt;domain.query.filter_where</title>
+<path fill="none" stroke="#77776f" d="M914.5,-274.59C914.5,-266.21 914.5,-256.17 914.5,-246.79"/>
+<polygon fill="#77776f" stroke="#77776f" points="917.3,-246.88 914.5,-238.88 911.7,-246.88 917.3,-246.88"/>
+</g>
+<!-- services.rotation_service.RotationService.begin -->
+<g id="node17" class="node">
+<title>services.rotation_service.RotationService.begin</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2001.62,-314.5C2001.62,-314.5 1767.38,-314.5 1767.38,-314.5 1761.38,-314.5 1755.38,-308.5 1755.38,-302.5 1755.38,-302.5 1755.38,-287 1755.38,-287 1755.38,-281 1761.38,-275 1767.38,-275 1767.38,-275 2001.62,-275 2001.62,-275 2007.62,-275 2013.62,-281 2013.62,-287 2013.62,-287 2013.62,-302.5 2013.62,-302.5 2013.62,-308.5 2007.62,-314.5 2001.62,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1884.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService.begin</text>
+</g>
+<!-- services.rotation_service.RotationService.begin&#45;&gt;services.rotation_service.RotationService._stale_count -->
+<g id="edge56" class="edge">
+<title>services.rotation_service.RotationService.begin&#45;&gt;services.rotation_service.RotationService._stale_count</title>
+<path fill="none" stroke="#77776f" d="M1882.52,-274.59C1881.59,-265.56 1880.46,-254.59 1879.43,-244.62"/>
+<polygon fill="#77776f" stroke="#77776f" points="1882.24,-244.63 1878.64,-236.96 1876.67,-245.21 1882.24,-244.63"/>
+</g>
+<!-- L1 -->
+<g id="node24" class="node">
+<title>L1</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-127.2" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 1</text>
+</g>
+<!-- L2&#45;&gt;L1 -->
+<!-- domain.access.acting_user&#45;&gt;domain.access.owner_of -->
+<g id="edge22" class="edge">
+<title>domain.access.acting_user&#45;&gt;domain.access.owner_of</title>
+<path fill="none" stroke="#77776f" d="M1199.25,-195.09C1199.14,-186.71 1199.02,-176.67 1198.89,-167.29"/>
+<polygon fill="#77776f" stroke="#77776f" points="1201.7,-167.34 1198.79,-159.38 1196.1,-167.42 1201.7,-167.34"/>
+</g>
+<!-- domain.query.matches -->
+<g id="node26" class="node">
+<title>domain.query.matches</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1065.38,-155.5C1065.38,-155.5 913.62,-155.5 913.62,-155.5 907.62,-155.5 901.62,-149.5 901.62,-143.5 901.62,-143.5 901.62,-128 901.62,-128 901.62,-122 907.62,-116 913.62,-116 913.62,-116 1065.38,-116 1065.38,-116 1071.38,-116 1077.38,-122 1077.38,-128 1077.38,-128 1077.38,-143.5 1077.38,-143.5 1077.38,-149.5 1071.38,-155.5 1065.38,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="989.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">query.matches</text>
+</g>
+<!-- domain.query.filter_where&#45;&gt;domain.query.matches -->
+<g id="edge25" class="edge">
+<title>domain.query.filter_where&#45;&gt;domain.query.matches</title>
+<path fill="none" stroke="#77776f" d="M934.99,-193.07C944.16,-183.61 955.04,-172.36 964.66,-162.42"/>
+<polygon fill="#77776f" stroke="#77776f" points="966.48,-164.57 970.03,-156.87 962.45,-160.67 966.48,-164.57"/>
+</g>
+<!-- domain.query.filter_where&#45;&gt;lang:включение […] -->
+<g id="edge26" class="edge">
+<title>domain.query.filter_where&#45;&gt;lang:включение […]</title>
+<path fill="none" stroke="#b42318" d="M889.53,-193.17C877.28,-182.38 862.6,-168.75 850.5,-155.5 829.55,-132.56 808.31,-104.14 793.8,-83.78"/>
+<polygon fill="#b42318" stroke="#b42318" points="796.18,-82.28 789.27,-77.36 791.6,-85.51 796.18,-82.28"/>
+</g>
+<!-- lang:изменение на месте -->
+<g id="node35" class="node">
+<title>lang:изменение на месте</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2031.25,-76 1785.75,-76 1785.75,-36.5 2031.25,-36.5 2031.25,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1908.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">изменение на месте</text>
+</g>
+<!-- domain.query.filter_where&#45;&gt;lang:изменение на месте -->
+<g id="edge27" class="edge">
+<title>domain.query.filter_where&#45;&gt;lang:изменение на месте</title>
+<path fill="none" stroke="#b42318" d="M1023.97,-198.23C1102.62,-186.63 1211.15,-170.43 1306.5,-155.5 1471.81,-129.62 1662.4,-98.26 1784.08,-78.04"/>
+<polygon fill="#b42318" stroke="#b42318" points="1784.52,-80.81 1791.95,-76.73 1783.6,-75.28 1784.52,-80.81"/>
+</g>
+<!-- dotenv._unescape_double -->
+<g id="node28" class="node">
+<title>dotenv._unescape_double</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M2606,-155.5C2606,-155.5 2329,-155.5 2329,-155.5 2323,-155.5 2317,-149.5 2317,-143.5 2317,-143.5 2317,-128 2317,-128 2317,-122 2323,-116 2329,-116 2329,-116 2606,-116 2606,-116 2612,-116 2618,-122 2618,-128 2618,-128 2618,-143.5 2618,-143.5 2618,-149.5 2612,-155.5 2606,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2467.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._unescape_double</text>
+</g>
+<!-- dotenv._parse_value&#45;&gt;dotenv._unescape_double -->
+<g id="edge33" class="edge">
+<title>dotenv._parse_value&#45;&gt;dotenv._unescape_double</title>
+<path fill="none" stroke="#77776f" d="M2438.14,-195.09C2442.83,-185.78 2448.55,-174.41 2453.69,-164.2"/>
+<polygon fill="#77776f" stroke="#77776f" points="2456.06,-165.71 2457.15,-157.31 2451.06,-163.2 2456.06,-165.71"/>
+</g>
+<!-- dotenv._parse_value&#45;&gt;lang:индекс x[k] -->
+<g id="edge34" class="edge">
+<title>dotenv._parse_value&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2383.38,-195.02C2359.89,-184.4 2331.03,-170.36 2306.5,-155.5 2281.37,-140.28 2278.74,-131.03 2253.5,-116 2231.1,-102.67 2205.17,-90.19 2182.6,-80.2"/>
+<polygon fill="#b42318" stroke="#b42318" points="2183.97,-77.74 2175.52,-77.1 2181.72,-82.87 2183.97,-77.74"/>
+</g>
+<!-- dotenv._parse_value&#45;&gt;lang:срез x[a:b] -->
+<g id="edge35" class="edge">
+<title>dotenv._parse_value&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M2308.78,-205.3C2125.59,-191.36 1794.2,-165.06 1769.5,-155.5 1742.43,-145.02 1741.9,-131.71 1717.5,-116 1697.98,-103.43 1675.52,-91.01 1656.09,-80.85"/>
+<polygon fill="#b42318" stroke="#b42318" points="1657.41,-78.38 1649.02,-77.19 1654.84,-83.35 1657.41,-78.38"/>
+</g>
+<!-- repositories.RevisionRepository.list_stale -->
+<g id="node30" class="node">
+<title>repositories.RevisionRepository.list_stale</title>
+<path fill="#f3dccb" stroke="#9c3d0e" stroke-width="5" d="M2098.25,-155.5C2098.25,-155.5 1792.75,-155.5 1792.75,-155.5 1786.75,-155.5 1780.75,-149.5 1780.75,-143.5 1780.75,-143.5 1780.75,-128 1780.75,-128 1780.75,-122 1786.75,-116 1792.75,-116 1792.75,-116 2098.25,-116 2098.25,-116 2104.25,-116 2110.25,-122 2110.25,-128 2110.25,-128 2110.25,-143.5 2110.25,-143.5 2110.25,-149.5 2104.25,-155.5 2098.25,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1945.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">RevisionRepository.list_stale</text>
+</g>
+<!-- services.rotation_service.RotationService._stale_count&#45;&gt;repositories.RevisionRepository.list_stale -->
+<g id="edge55" class="edge">
+<title>services.rotation_service.RotationService._stale_count&#45;&gt;repositories.RevisionRepository.list_stale</title>
+<path fill="none" stroke="#77776f" d="M1893.56,-195.09C1901.65,-186 1911.48,-174.96 1920.4,-164.94"/>
+<polygon fill="#77776f" stroke="#77776f" points="1922.46,-166.83 1925.69,-159 1918.28,-163.11 1922.46,-166.83"/>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;repositories.RevisionRepository.list_stale -->
+<g id="edge62" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;repositories.RevisionRepository.list_stale</title>
+<path fill="none" stroke="#77776f" d="M1582.96,-195.04C1649.93,-184.27 1733.86,-170.78 1804.1,-159.49"/>
+<polygon fill="#77776f" stroke="#77776f" points="1804.52,-162.25 1811.98,-158.22 1803.63,-156.72 1804.52,-162.25"/>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;lang:включение […] -->
+<g id="edge60" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;lang:включение […]</title>
+<path fill="none" stroke="#b42318" d="M1331.46,-196.75C1327.77,-196.32 1324.11,-195.9 1320.5,-195.5 1225.13,-184.82 977.23,-196.57 890.5,-155.5 868.2,-144.94 869.97,-132.36 851.5,-116 838.12,-104.15 822.63,-91.93 809.13,-81.72"/>
+<polygon fill="#b42318" stroke="#b42318" points="811.16,-79.74 803.08,-77.18 807.8,-84.22 811.16,-79.74"/>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;lang:срез x[a:b] -->
+<g id="edge61" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M1478.25,-195.19C1494.17,-174.94 1520.61,-142.3 1545.5,-116 1556.21,-104.68 1568.64,-92.85 1579.61,-82.79"/>
+<polygon fill="#b42318" stroke="#b42318" points="1581.42,-84.93 1585.46,-77.48 1577.65,-80.79 1581.42,-84.93"/>
+</g>
+<!-- L0 -->
+<g id="node31" class="node">
+<title>L0</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-47.7" font-family="PT Sans" font-size="24.00" fill="#161616">0 · язык и stdlib</text>
+</g>
+<!-- L1&#45;&gt;L0 -->
+<!-- lang:генератор (…) -->
+<g id="node33" class="node">
+<title>lang:генератор (…)</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="1177.88,-76 1005.12,-76 1005.12,-36.5 1177.88,-36.5 1177.88,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1091.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">генератор (…)</text>
+</g>
+<!-- domain.access.owner_of&#45;&gt;lang:генератор (…) -->
+<g id="edge23" class="edge">
+<title>domain.access.owner_of&#45;&gt;lang:генератор (…)</title>
+<path fill="none" stroke="#b42318" d="M1169.26,-113.57C1155.69,-103.74 1139.47,-91.99 1125.37,-81.78"/>
+<polygon fill="#b42318" stroke="#b42318" points="1127.13,-79.6 1119,-77.17 1123.84,-84.13 1127.13,-79.6"/>
+</g>
+<!-- tool:next -->
+<g id="node43" class="node">
+<title>tool:next</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="1280.75,-76 1200.25,-76 1200.25,-36.5 1280.75,-36.5 1280.75,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1240.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">next()</text>
+</g>
+<!-- domain.access.owner_of&#45;&gt;tool:next -->
+<g id="edge24" class="edge">
+<title>domain.access.owner_of&#45;&gt;tool:next</title>
+<path fill="none" stroke="#2f5da8" d="M1209.98,-113.57C1214.86,-104.56 1220.62,-93.94 1225.81,-84.36"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="1228.11,-85.98 1229.46,-77.61 1223.19,-83.31 1228.11,-85.98"/>
+</g>
+<!-- domain.query.matches&#45;&gt;lang:генератор (…) -->
+<g id="edge28" class="edge">
+<title>domain.query.matches&#45;&gt;lang:генератор (…)</title>
+<path fill="none" stroke="#b42318" d="M1014.71,-115.59C1028.08,-105.44 1044.65,-92.85 1058.97,-81.97"/>
+<polygon fill="#b42318" stroke="#b42318" points="1060.34,-84.44 1065.02,-77.37 1056.95,-79.98 1060.34,-84.44"/>
+</g>
+<!-- tool:all -->
+<g id="node41" class="node">
+<title>tool:all</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="982.88,-76 924.12,-76 924.12,-36.5 982.88,-36.5 982.88,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="953.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">all()</text>
+</g>
+<!-- domain.query.matches&#45;&gt;tool:all -->
+<g id="edge29" class="edge">
+<title>domain.query.matches&#45;&gt;tool:all</title>
+<path fill="none" stroke="#2f5da8" d="M980.6,-115.59C976.32,-106.37 971.1,-95.14 966.39,-85"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="968.97,-83.9 963.06,-77.83 963.89,-86.26 968.97,-83.9"/>
+</g>
+<!-- domain.views.filter_events&#45;&gt;lang:включение […] -->
+<g id="edge30" class="edge">
+<title>domain.views.filter_events&#45;&gt;lang:включение […]</title>
+<path fill="none" stroke="#b42318" d="M393.6,-117.16C477.88,-103.94 592.4,-85.97 674,-73.17"/>
+<polygon fill="#b42318" stroke="#b42318" points="674.32,-75.96 681.79,-71.95 673.45,-70.43 674.32,-75.96"/>
+</g>
+<!-- domain.views.filter_events&#45;&gt;lang:срез x[a:b] -->
+<g id="edge31" class="edge">
+<title>domain.views.filter_events&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M393.51,-116.95C396.54,-116.61 399.54,-116.3 402.5,-116 796.06,-76.77 896.52,-96.57 1291.5,-76 1373.1,-71.75 1466.47,-66.14 1530.63,-62.16"/>
+<polygon fill="#b42318" stroke="#b42318" points="1530.55,-64.97 1538.37,-61.68 1530.21,-59.38 1530.55,-64.97"/>
+</g>
+<!-- tool:reversed -->
+<g id="node44" class="node">
+<title>tool:reversed</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="344.62,-76 218.38,-76 218.38,-36.5 344.62,-36.5 344.62,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="281.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">reversed()</text>
+</g>
+<!-- domain.views.filter_events&#45;&gt;tool:reversed -->
+<g id="edge32" class="edge">
+<title>domain.views.filter_events&#45;&gt;tool:reversed</title>
+<path fill="none" stroke="#2f5da8" d="M281.5,-113.57C281.5,-104.92 281.5,-94.79 281.5,-85.53"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="284.3,-85.8 281.5,-77.8 278.7,-85.8 284.3,-85.8"/>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:изменение на месте -->
+<g id="edge36" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:изменение на месте</title>
+<path fill="none" stroke="#b42318" d="M2328.24,-115.56C2245.26,-104.11 2137.86,-89.26 2042.5,-76 2041.94,-75.92 2041.37,-75.84 2040.81,-75.76"/>
+<polygon fill="#b42318" stroke="#b42318" points="2041.35,-73.01 2033.04,-74.68 2040.57,-78.56 2041.35,-73.01"/>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:индекс x[k] -->
+<g id="edge37" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2383.21,-115.59C2329.98,-103.5 2261.54,-87.94 2208.71,-75.93"/>
+<polygon fill="#b42318" stroke="#b42318" points="2209.6,-73.27 2201.18,-74.22 2208.36,-78.73 2209.6,-73.27"/>
+</g>
+<!-- lang:накопление x += … -->
+<g id="node37" class="node">
+<title>lang:накопление x += …</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2583.12,-76 2351.88,-76 2351.88,-36.5 2583.12,-36.5 2583.12,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2467.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">накопление x += …</text>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:накопление x += … -->
+<g id="edge38" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:накопление x += …</title>
+<path fill="none" stroke="#b42318" d="M2467.5,-115.59C2467.5,-106.65 2467.5,-95.82 2467.5,-85.93"/>
+<polygon fill="#b42318" stroke="#b42318" points="2470.3,-85.97 2467.5,-77.97 2464.7,-85.97 2470.3,-85.97"/>
+</g>
+<!-- lang:цикл while -->
+<g id="node40" class="node">
+<title>lang:цикл while</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2742.25,-76 2604.75,-76 2604.75,-36.5 2742.25,-36.5 2742.25,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2673.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">цикл while</text>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:цикл while -->
+<g id="edge39" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:цикл while</title>
+<path fill="none" stroke="#b42318" d="M2518.42,-115.59C2547.27,-104.74 2583.51,-91.11 2613.7,-79.75"/>
+<polygon fill="#b42318" stroke="#b42318" points="2614.53,-82.43 2621.03,-76.99 2612.56,-77.18 2614.53,-82.43"/>
+</g>
+<!-- repositories.AuditRepository.user_names&#45;&gt;lang:включение […] -->
+<g id="edge44" class="edge">
+<title>repositories.AuditRepository.user_names&#45;&gt;lang:включение […]</title>
+<path fill="none" stroke="#b42318" d="M631.6,-113.57C658.36,-103.1 690.68,-90.45 717.9,-79.8"/>
+<polygon fill="#b42318" stroke="#b42318" points="718.7,-82.49 725.13,-76.97 716.66,-77.27 718.7,-82.49"/>
+</g>
+<!-- repositories.RevisionRepository.list_stale&#45;&gt;lang:изменение на месте -->
+<g id="edge46" class="edge">
+<title>repositories.RevisionRepository.list_stale&#45;&gt;lang:изменение на месте</title>
+<path fill="none" stroke="#b42318" d="M1935.39,-113.57C1931.13,-104.65 1926.12,-94.15 1921.58,-84.65"/>
+<polygon fill="#b42318" stroke="#b42318" points="1924.21,-83.66 1918.24,-77.65 1919.16,-86.07 1924.21,-83.66"/>
+</g>
+<!-- repositories.RevisionRepository.list_stale&#45;&gt;lang:индекс x[k] -->
+<g id="edge47" class="edge">
+<title>repositories.RevisionRepository.list_stale&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M1994.96,-113.57C2019.21,-103.19 2048.45,-90.67 2073.19,-80.07"/>
+<polygon fill="#b42318" stroke="#b42318" points="2074.1,-82.73 2080.35,-77.01 2071.9,-77.58 2074.1,-82.73"/>
+</g>
+<!-- repositories.RevisionRepository.list_stale&#45;&gt;lang:цикл for -->
+<g id="edge48" class="edge">
+<title>repositories.RevisionRepository.list_stale&#45;&gt;lang:цикл for</title>
+<path fill="none" stroke="#b42318" d="M2048.42,-113.5C2097.64,-102.94 2157.3,-89.56 2210.5,-76 2210.93,-75.89 2211.36,-75.78 2211.78,-75.67"/>
+<polygon fill="#b42318" stroke="#b42318" points="2212.47,-78.39 2219.49,-73.64 2211.04,-72.97 2212.47,-78.39"/>
+</g>
+</g>
+</svg>
+</div><p class="legend">В толстой рамке методы, выбранные для замены. Красные: циклы, индексы, срезы, изменение на месте. Синие: функции стандартной библиотеки. Уровень считается из графа, язык — уровень 0.</p><p class="page"></p><aside>Это граф вызовов до изменений. В толстой рамке методы, выбранные для замены, над ними сервисы и обработчики, которые их вызывают, под ними всё, что вызывают они. Нижний уровень это язык: красные узлы это циклы, индексы, срезы и изменение на месте, синие это функции стандартной библиотеки. Уровень функции считается из самого графа: на единицу выше самого высокого из вызываемых. Видно, что из выбранных методов стрелки идут прямо в язык: двенадцать стрелок в цикл, индекс, срез и append.</aside></section>
+<section class="slide " id="tool"><h2><span class="num">2.1</span>  Свой инструмент: index_by</h2><pre class="code"><span class="new">def index_by(items: Iterable[T], key: Callable[[T], K]) -&gt; dict[K, T]:</span>
+<span class="new">    &quot;&quot;&quot;`{key(item): item}`: the last item wins on equal keys.&quot;&quot;&quot;</span>
+<span class="new">    return {key(item): item for item in items}</span></pre>
+<table class="plain dense"><tr><th style="width:360px">Инструмент</th><th style="width:560px">Повтор ключа</th><th>Здесь</th></tr>
+<tr><td class="mono">groupBy</td><td>добавить в список</td><td>ключи уникальны, пришлось бы брать [0]</td></tr>
+<tr><td class="mono">frequenciesBy</td><td>прибавить единицу</td><td>нужен объект, а не число</td></tr>
+<tr><td class="mono">pluck</td><td>ключа нет, поле в список</td><td>теряется сам объект</td></tr>
+<tr><td class="mono">index_by</td><td>заменить</td><td>поиск по id за один шаг</td></tr></table>
+<p class="note">Выделен из включения в AuditRepository.user_names и поиска окружений и приложений по id в list_stale. Вызывается в двух задачах. Аналог: _.keyBy из lodash.</p><p class="page"></p><aside>Свой инструмент называется index_by. Он принимает коллекцию и функцию-ключ и возвращает словарь из ключа в элемент. Я выделил его из двух мест: включения, которое строило словарь пользователей в репозитории аудита, и поиска окружений и приложений по id в репозитории ревизий. Из лекции ближе всего groupBy и frequenciesBy: устроены так же, но при повторе ключа один добавляет в список, другой считает. У меня ключи уникальные, поэтому после groupBy пришлось бы каждый раз брать первый элемент. Pluck достаёт поле в список и теряет объект. Внутри index_by остался цикл, как forEach внутри groupBy в лекции.</aside></section>
+<section class="slide " id="stale"><h2><span class="num">2.2</span>  stale_revisions</h2><p class="task">Ревизии со старым ключом при ротации. Вызывает RotationService.</p><div class="stack"><p class="cap">до</p><pre class="code">rows = []
+for rev in self.table.values():
+    env = self.db.environments[rev.environment_id]
+    app = self.db.apps[env.app_id]
+    if app.account_id == account_id and rev.key_gen &lt; new_gen:
+        rows.append((rev, env.name, app.name))
+rows.sort(key=lambda row: (row[2], row[1], row[0].rev_number))</pre><p class="cap">после</p><pre class="code"><span class="new">envs_by_id = index_by(envs, attrgetter(&quot;id&quot;))</span>
+<span class="new">apps_by_id = index_by(apps, attrgetter(&quot;id&quot;))</span>
+<span class="new">outdated = filter(lambda revision: revision.key_gen &lt; new_gen, revisions)</span>
+<span class="new">placed = map(partial(_place, envs_by_id, apps_by_id), outdated)</span>
+<span class="new">owned = filter(lambda stale: stale.app.account_id == account_id, placed)</span>
+<span class="new">return sorted(owned, key=attrgetter(&quot;app.name&quot;, &quot;env.name&quot;, &quot;revision.rev_number&quot;))</span></pre></div><div class="why"><p><b>index_by</b> соединение по id вместо поиска в чужих таблицах</p><p><b>filter · map · sorted</b> WHERE, привязка к приложению, ORDER BY без .sort на месте; кортеж стал StaleRevision</p></div><p class="page"></p><aside>Первая функция, stale_revisions. При ротации ключа нужно найти ревизии, которые ещё зашифрованы старым ключом, по приложению, окружению и номеру. Было: цикл в репозитории ревизий, который лез в таблицы окружений и приложений, складывал кортежи и сортировал их на месте по индексам. Стало: индексирую окружения и приложения через index_by, filter оставляет старые ревизии, map привязывает каждую к приложению и окружению, второй filter оставляет свой аккаунт, sorted упорядочивает. Кортеж стал структурой StaleRevision с именованными полями, это расширение данных из лекции. Функция теперь вычисление, и тестируется без базы.</aside></section>
+<section class="slide " id="audit"><h2><span class="num">2.3</span>  audit_feed</h2><p class="task">Лента аудита: новые сверху, фильтры, лимит, автор. Вызывает AuditService.</p><div class="stack"><p class="cap">до</p><pre class="code">selected = [e for e in reversed(events)
+            if (app_name is None or e.app_name == app_name)
+            and (env_name is None or e.env_name == env_name)]
+names = {u.id: u.name for u in self.db.users.values() if u.account_id == account_id}
+return {&quot;events&quot;: [event_to_dict(e, names) for e in selected[:limit]]}</pre><p class="cap">после</p><pre class="code"><span class="new">authors = index_by(users, attrgetter(&quot;id&quot;))</span>
+<span class="new">newest_first = reversed(events)</span>
+<span class="new">relevant = filter(_about(app_name, env_name), newest_first)</span>
+<span class="new">page = islice(relevant, limit)</span>
+<span class="new">return list(map(partial(event_to_dict, authors=authors), page))</span></pre></div><div class="why"><p><b>reversed</b> события и так лежат в порядке записи, сортировка не нужна</p><p><b>filter · islice · map</b> условие с именем; LIMIT, который перестаёт читать; событие в ответ</p></div><p class="page"></p><aside>Вторая функция, audit_feed. Лента аудита: новые события сверху, фильтры по приложению и окружению, лимит и имя автора. Раньше она собиралась в трёх местах: включение со срезом в домене, словарь имён в репозитории и ещё одно включение в сервисе. Теперь одна цепочка. Reversed, потому что события и так хранятся в порядке записи. Filter с именованным условием. Islice вместо среза: он перестаёт читать, как только страница заполнена. Map превращает событие в ответ.</aside></section>
+<section class="slide " id="parse"><h2><span class="num">2.4</span>  dotenv.parse</h2><p class="task">Текст .env в словарь. Вызывают DotMage.push и DotMage.status.</p>
+<div class="pair"><div><p class="cap">до</p><pre class="code">result: dict[str, str] = {}
+for raw_line in text.splitlines():
+    line = raw_line.strip()
+    if not line or line.startswith(&quot;#&quot;):
+        continue
+    if line.startswith(&quot;export &quot;):
+        line = line[len(&quot;export &quot;) :].lstrip()
+    if &quot;=&quot; not in line:
+        continue
+    key, _, value = line.partition(&quot;=&quot;)
+    key = key.strip()
+    if not key:
+        continue
+    result[key] = _parse_value(value.strip())
+return result</pre></div><div><p class="cap">после</p><pre class="code"><span class="new">lines = map(str.strip, text.splitlines())</span>
+<span class="new">statements = filter(_is_statement, lines)</span>
+<span class="new">bare = map(_without_export, statements)</span>
+<span class="new">parts = map(_split, bare)</span>
+<span class="new">assignments = filter(_is_assignment, parts)</span>
+<span class="new">pairs = map(_key_and_value, assignments)</span>
+<span class="new">return dict(pairs)</span>
+
+
+<span class="new">def _is_statement(line: str) -&gt; bool:</span>
+<span class="new">    return bool(line) and not line.startswith(&quot;#&quot;)</span></pre></div></div>
+<div class="why"><p><b>filter</b> каждый continue стал именованным предикатом</p><p><b>map · dict</b> каждое переписывание строки — шаг; dict: последнее присваивание побеждает</p></div><p class="page"></p><aside>Третья функция, разбор env-файла. Был цикл с тремя continue, срезом и записью в словарь. В лекции есть подсказка: заменяйте условия вызовом filter. Каждый continue стал filter с именованным предикатом, каждое переписывание строки стал map. В конце dict собирает пары, и последнее присваивание побеждает, как и в цикле. Минус: строк стало больше, появилось пять маленьких функций. Поведение я проверил: старая и новая версии совпали на тридцати тысячах случайных входов, а тесты на крайние случаи я написал до изменения.</aside></section>
+<section class="slide " id="owner"><h2><span class="num">2.5</span>  owner_of и что не заменял</h2><div class="pair"><div><p class="cap">до</p><pre class="code">return next((u for u in users
+             if u.role == &quot;owner&quot; and u.status == &quot;active&quot;), None)</pre></div><div><p class="cap">после</p><pre class="code"><span class="new">owners = filter(is_active_owner, users)</span>
+<span class="new">return min(owners, key=attrgetter(&quot;created_at&quot;), default=None)</span></pre></div></div>
+<div class="why"><p><b>filter · min</b> min с ключом — аналог maxKey; верно на любом порядке, а не только на отсортированном списке</p></div>
+<ul class="list"><li>Тем же способом filter_where: filter и sorted вместо включения и .sort.</li>
+<li>Не заменял циклы-действия (каскадное удаление, отзыв устройств, печать): колбэк был бы действием, это просто forEach.</li>
+<li>Не заменял одношаговые включения и автомат _unescape_double: так читается лучше.</li></ul><p class="page"></p><aside>Четвёртая, owner_of. Генератор с next был верен только на списке, уже отсортированном по дате. Теперь filter и min с ключом: это стандартный аналог maxKey из лекции, и порядок входа больше не важен. Тем же способом переписан filter_where, который стоит за каждым запросом репозитория. Что я не заменял: циклы-действия вроде удаления и отзыва устройств, потому что колбэк там был бы действием, это просто forEach. И одношаговые включения: инструмент там ничего не добавляет.</aside></section>
+<section class="slide graph" id="after"><h2><span class="num">3.1</span>  Граф вызовов после</h2><div class="fig wide"><svg width="1664" height="211"
+ viewBox="0.00 0.00 4421.00 561.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 557)">
+<title>focus</title>
+<polygon fill="#fcfcfa" stroke="none" points="-4,4 -4,-557 4416.5,-557 4416.5,4 -4,4"/>
+<text xml:space="preserve" text-anchor="middle" x="2206.25" y="-9.7" font-family="PT Sans" font-size="24.00">красные: циклы, индексы, изменение на месте · синие: функциональные инструменты · толстая рамка: выбранные функции</text>
+<!-- L6 -->
+<g id="node1" class="node">
+<title>L6</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-524.7" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 6</text>
+</g>
+<!-- L5 -->
+<g id="node6" class="node">
+<title>L5</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-445.2" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 5</text>
+</g>
+<!-- L6&#45;&gt;L5 -->
+<!-- cli.Console.do_push -->
+<g id="node2" class="node">
+<title>cli.Console.do_push</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M1356.25,-553C1356.25,-553 1176.75,-553 1176.75,-553 1170.75,-553 1164.75,-547 1164.75,-541 1164.75,-541 1164.75,-525.5 1164.75,-525.5 1164.75,-519.5 1170.75,-513.5 1176.75,-513.5 1176.75,-513.5 1356.25,-513.5 1356.25,-513.5 1362.25,-513.5 1368.25,-519.5 1368.25,-525.5 1368.25,-525.5 1368.25,-541 1368.25,-541 1368.25,-547 1362.25,-553 1356.25,-553"/>
+<text xml:space="preserve" text-anchor="middle" x="1266.5" y="-524.3" font-family="PT Sans" font-size="26.00" fill="#161616">Console.do_push</text>
+</g>
+<!-- client.DotMage.push -->
+<g id="node8" class="node">
+<title>client.DotMage.push</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M375.75,-473.5C375.75,-473.5 223.25,-473.5 223.25,-473.5 217.25,-473.5 211.25,-467.5 211.25,-461.5 211.25,-461.5 211.25,-446 211.25,-446 211.25,-440 217.25,-434 223.25,-434 223.25,-434 375.75,-434 375.75,-434 381.75,-434 387.75,-440 387.75,-446 387.75,-446 387.75,-461.5 387.75,-461.5 387.75,-467.5 381.75,-473.5 375.75,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="299.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.push</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;client.DotMage.push -->
+<g id="edge8" class="edge">
+<title>cli.Console.do_push&#45;&gt;client.DotMage.push</title>
+<path fill="none" stroke="#77776f" d="M1164.32,-528.88C1002.57,-522.74 677.88,-507.12 404.5,-473.5 402.17,-473.21 399.81,-472.91 397.43,-472.59"/>
+<polygon fill="#77776f" stroke="#77776f" points="398,-469.84 389.69,-471.5 397.22,-475.39 398,-469.84"/>
+</g>
+<!-- lang:запись x[k] = v -->
+<g id="node44" class="node">
+<title>lang:запись x[k] = v</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="448,-76 267,-76 267,-36.5 448,-36.5 448,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="357.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">запись x[k] = v</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;lang:запись x[k] = v -->
+<g id="edge9" class="edge">
+<title>cli.Console.do_push&#45;&gt;lang:запись x[k] = v</title>
+<path fill="none" stroke="#b42318" d="M1164.43,-527.24C926.97,-512.8 357.5,-460.96 357.5,-295.75 357.5,-295.75 357.5,-295.75 357.5,-214.25 357.5,-169.24 357.5,-116.97 357.5,-85.54"/>
+<polygon fill="#b42318" stroke="#b42318" points="360.3,-85.61 357.5,-77.61 354.7,-85.61 360.3,-85.61"/>
+</g>
+<!-- lang:индекс x[k] -->
+<g id="node46" class="node">
+<title>lang:индекс x[k]</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2027.38,-76 1881.62,-76 1881.62,-36.5 2027.38,-36.5 2027.38,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1954.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">индекс x[k]</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;lang:индекс x[k] -->
+<g id="edge10" class="edge">
+<title>cli.Console.do_push&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M1368.7,-531.15C1568.27,-526.23 1990.5,-500.97 1990.5,-375.25 1990.5,-375.25 1990.5,-375.25 1990.5,-214.25 1990.5,-168.13 1975.56,-116.26 1964.92,-85.21"/>
+<polygon fill="#b42318" stroke="#b42318" points="1967.58,-84.31 1962.29,-77.69 1962.3,-86.17 1967.58,-84.31"/>
+</g>
+<!-- lang:срез x[a:b] -->
+<g id="node48" class="node">
+<title>lang:срез x[a:b]</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="2185.88,-76 2049.12,-76 2049.12,-36.5 2185.88,-36.5 2185.88,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2117.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">срез x[a:b]</text>
+</g>
+<!-- cli.Console.do_push&#45;&gt;lang:срез x[a:b] -->
+<g id="edge11" class="edge">
+<title>cli.Console.do_push&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M1368.75,-527.72C1527.38,-519.92 1825.19,-502 1927.5,-473.5 2023.29,-446.82 2128.5,-474.68 2128.5,-375.25 2128.5,-375.25 2128.5,-375.25 2128.5,-214.25 2128.5,-169.13 2123.92,-116.9 2120.67,-85.5"/>
+<polygon fill="#b42318" stroke="#b42318" points="2123.46,-85.24 2119.83,-77.58 2117.89,-85.83 2123.46,-85.24"/>
+</g>
+<!-- cli.Console.do_status -->
+<g id="node3" class="node">
+<title>cli.Console.do_status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2133,-553C2133,-553 1940,-553 1940,-553 1934,-553 1928,-547 1928,-541 1928,-541 1928,-525.5 1928,-525.5 1928,-519.5 1934,-513.5 1940,-513.5 1940,-513.5 2133,-513.5 2133,-513.5 2139,-513.5 2145,-519.5 2145,-525.5 2145,-525.5 2145,-541 2145,-541 2145,-547 2139,-553 2133,-553"/>
+<text xml:space="preserve" text-anchor="middle" x="2036.5" y="-524.3" font-family="PT Sans" font-size="26.00" fill="#161616">Console.do_status</text>
+</g>
+<!-- client.DotMage.status -->
+<g id="node9" class="node">
+<title>client.DotMage.status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M1778.5,-473.5C1778.5,-473.5 1612.5,-473.5 1612.5,-473.5 1606.5,-473.5 1600.5,-467.5 1600.5,-461.5 1600.5,-461.5 1600.5,-446 1600.5,-446 1600.5,-440 1606.5,-434 1612.5,-434 1612.5,-434 1778.5,-434 1778.5,-434 1784.5,-434 1790.5,-440 1790.5,-446 1790.5,-446 1790.5,-461.5 1790.5,-461.5 1790.5,-467.5 1784.5,-473.5 1778.5,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1695.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.status</text>
+</g>
+<!-- cli.Console.do_status&#45;&gt;client.DotMage.status -->
+<g id="edge12" class="edge">
+<title>cli.Console.do_status&#45;&gt;client.DotMage.status</title>
+<path fill="none" stroke="#77776f" d="M1952.21,-513.09C1902.72,-501.84 1840.08,-487.61 1789.06,-476.01"/>
+<polygon fill="#77776f" stroke="#77776f" points="1789.9,-473.33 1781.48,-474.29 1788.66,-478.79 1789.9,-473.33"/>
+</g>
+<!-- cli.Console.do_status&#45;&gt;lang:индекс x[k] -->
+<g id="edge13" class="edge">
+<title>cli.Console.do_status&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2036.5,-513.4C2036.5,-483.92 2036.5,-425.13 2036.5,-375.25 2036.5,-375.25 2036.5,-375.25 2036.5,-214.25 2036.5,-168.72 2029.75,-155.72 2007.5,-116 2000.86,-104.14 1991.43,-92.67 1982.36,-83.06"/>
+<polygon fill="#b42318" stroke="#b42318" points="1984.52,-81.26 1976.92,-77.49 1980.51,-85.17 1984.52,-81.26"/>
+</g>
+<!-- cli.Console.do_status&#45;&gt;lang:срез x[a:b] -->
+<g id="edge14" class="edge">
+<title>cli.Console.do_status&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M2091.25,-513.07C2110.78,-503.81 2131.41,-490.86 2145.5,-473.5 2174.19,-438.15 2174.5,-420.78 2174.5,-375.25 2174.5,-375.25 2174.5,-375.25 2174.5,-214.25 2174.5,-166.27 2150.69,-114.74 2133.85,-84.28"/>
+<polygon fill="#b42318" stroke="#b42318" points="2136.44,-83.16 2130.06,-77.58 2131.57,-85.92 2136.44,-83.16"/>
+</g>
+<!-- client.DotMage.set -->
+<g id="node4" class="node">
+<title>client.DotMage.set</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M360.62,-553C360.62,-553 228.38,-553 228.38,-553 222.38,-553 216.38,-547 216.38,-541 216.38,-541 216.38,-525.5 216.38,-525.5 216.38,-519.5 222.38,-513.5 228.38,-513.5 228.38,-513.5 360.62,-513.5 360.62,-513.5 366.62,-513.5 372.62,-519.5 372.62,-525.5 372.62,-525.5 372.62,-541 372.62,-541 372.62,-547 366.62,-553 360.62,-553"/>
+<text xml:space="preserve" text-anchor="middle" x="294.5" y="-524.3" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.set</text>
+</g>
+<!-- client.DotMage.set&#45;&gt;client.DotMage.push -->
+<g id="edge17" class="edge">
+<title>client.DotMage.set&#45;&gt;client.DotMage.push</title>
+<path fill="none" stroke="#77776f" d="M295.74,-513.09C296.31,-504.15 297.01,-493.32 297.65,-483.43"/>
+<polygon fill="#77776f" stroke="#77776f" points="300.44,-483.63 298.16,-475.47 294.85,-483.27 300.44,-483.63"/>
+</g>
+<!-- client.DotMage.unset -->
+<g id="node5" class="node">
+<title>client.DotMage.unset</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M567.88,-553C567.88,-553 407.12,-553 407.12,-553 401.12,-553 395.12,-547 395.12,-541 395.12,-541 395.12,-525.5 395.12,-525.5 395.12,-519.5 401.12,-513.5 407.12,-513.5 407.12,-513.5 567.88,-513.5 567.88,-513.5 573.88,-513.5 579.88,-519.5 579.88,-525.5 579.88,-525.5 579.88,-541 579.88,-541 579.88,-547 573.88,-553 567.88,-553"/>
+<text xml:space="preserve" text-anchor="middle" x="487.5" y="-524.3" font-family="PT Sans" font-size="26.00" fill="#161616">DotMage.unset</text>
+</g>
+<!-- client.DotMage.unset&#45;&gt;client.DotMage.push -->
+<g id="edge21" class="edge">
+<title>client.DotMage.unset&#45;&gt;client.DotMage.push</title>
+<path fill="none" stroke="#77776f" d="M441.03,-513.09C414.93,-502.33 382.2,-488.84 354.79,-477.54"/>
+<polygon fill="#77776f" stroke="#77776f" points="355.95,-474.99 347.49,-474.53 353.82,-480.17 355.95,-474.99"/>
+</g>
+<!-- L4 -->
+<g id="node12" class="node">
+<title>L4</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-365.7" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 4</text>
+</g>
+<!-- L5&#45;&gt;L4 -->
+<!-- api.Api.audit -->
+<g id="node7" class="node">
+<title>api.Api.audit</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M3407.62,-473.5C3407.62,-473.5 3317.38,-473.5 3317.38,-473.5 3311.38,-473.5 3305.38,-467.5 3305.38,-461.5 3305.38,-461.5 3305.38,-446 3305.38,-446 3305.38,-440 3311.38,-434 3317.38,-434 3317.38,-434 3407.62,-434 3407.62,-434 3413.62,-434 3419.62,-440 3419.62,-446 3419.62,-446 3419.62,-461.5 3419.62,-461.5 3419.62,-467.5 3413.62,-473.5 3407.62,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3362.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">Api.audit</text>
+</g>
+<!-- services.audit_service.AuditService.list_events -->
+<g id="node14" class="node">
+<title>services.audit_service.AuditService.list_events</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M3489.75,-394C3489.75,-394 3235.25,-394 3235.25,-394 3229.25,-394 3223.25,-388 3223.25,-382 3223.25,-382 3223.25,-366.5 3223.25,-366.5 3223.25,-360.5 3229.25,-354.5 3235.25,-354.5 3235.25,-354.5 3489.75,-354.5 3489.75,-354.5 3495.75,-354.5 3501.75,-360.5 3501.75,-366.5 3501.75,-366.5 3501.75,-382 3501.75,-382 3501.75,-388 3495.75,-394 3489.75,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="3362.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">AuditService.list_events</text>
+</g>
+<!-- api.Api.audit&#45;&gt;services.audit_service.AuditService.list_events -->
+<g id="edge7" class="edge">
+<title>api.Api.audit&#45;&gt;services.audit_service.AuditService.list_events</title>
+<path fill="none" stroke="#77776f" d="M3362.5,-433.59C3362.5,-424.65 3362.5,-413.82 3362.5,-403.93"/>
+<polygon fill="#77776f" stroke="#77776f" points="3365.3,-403.97 3362.5,-395.97 3359.7,-403.97 3365.3,-403.97"/>
+</g>
+<!-- dotenv.parse -->
+<g id="node13" class="node">
+<title>dotenv.parse</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M1303,-394C1303,-394 1170,-394 1170,-394 1164,-394 1158,-388 1158,-382 1158,-382 1158,-366.5 1158,-366.5 1158,-360.5 1164,-354.5 1170,-354.5 1170,-354.5 1303,-354.5 1303,-354.5 1309,-354.5 1315,-360.5 1315,-366.5 1315,-366.5 1315,-382 1315,-382 1315,-388 1309,-394 1303,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="1236.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv.parse</text>
+</g>
+<!-- client.DotMage.push&#45;&gt;dotenv.parse -->
+<g id="edge15" class="edge">
+<title>client.DotMage.push&#45;&gt;dotenv.parse</title>
+<path fill="none" stroke="#77776f" d="M388.07,-445.42C566.34,-430.68 966.68,-397.57 1146.29,-382.71"/>
+<polygon fill="#77776f" stroke="#77776f" points="1146.47,-385.51 1154.21,-382.06 1146.01,-379.93 1146.47,-385.51"/>
+</g>
+<!-- tool:dict -->
+<g id="node51" class="node">
+<title>tool:dict</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="543,-76 470,-76 470,-36.5 543,-36.5 543,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="506.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">dict()</text>
+</g>
+<!-- client.DotMage.push&#45;&gt;tool:dict -->
+<g id="edge16" class="edge">
+<title>client.DotMage.push&#45;&gt;tool:dict</title>
+<path fill="none" stroke="#2f5da8" d="M323.1,-433.66C353.78,-406.52 403.5,-353.62 403.5,-295.75 403.5,-295.75 403.5,-295.75 403.5,-214.25 403.5,-160.61 446.06,-111.06 476.46,-82.5"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="478.01,-84.88 482.01,-77.41 474.22,-80.76 478.01,-84.88"/>
+</g>
+<!-- client.DotMage.status&#45;&gt;dotenv.parse -->
+<g id="edge18" class="edge">
+<title>client.DotMage.status&#45;&gt;dotenv.parse</title>
+<path fill="none" stroke="#77776f" d="M1600.12,-436.64C1519.56,-423.04 1405.05,-403.71 1326.16,-390.39"/>
+<polygon fill="#77776f" stroke="#77776f" points="1327.05,-387.7 1318.7,-389.13 1326.12,-393.22 1327.05,-387.7"/>
+</g>
+<!-- client.DotMage.status&#45;&gt;lang:индекс x[k] -->
+<g id="edge19" class="edge">
+<title>client.DotMage.status&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M1788.93,-433.51C1859.58,-412.86 1944.5,-372.15 1944.5,-295.75 1944.5,-295.75 1944.5,-295.75 1944.5,-214.25 1944.5,-169.15 1948.66,-116.91 1951.61,-85.5"/>
+<polygon fill="#b42318" stroke="#b42318" points="1954.4,-85.81 1952.38,-77.58 1948.82,-85.28 1954.4,-85.81"/>
+</g>
+<!-- client.DotMage.status&#45;&gt;tool:dict -->
+<g id="edge20" class="edge">
+<title>client.DotMage.status&#45;&gt;tool:dict</title>
+<path fill="none" stroke="#2f5da8" d="M1649.87,-433.55C1600.42,-409.33 1528.5,-362.6 1528.5,-295.75 1528.5,-295.75 1528.5,-295.75 1528.5,-214.25 1528.5,-169.4 1539.81,-144.88 1505.5,-116 1468.62,-84.95 744.43,-63.57 552.73,-58.44"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="553.06,-55.65 544.99,-58.23 552.91,-61.25 553.06,-55.65"/>
+</g>
+<!-- services.rotation_service.RotationService._stale_count -->
+<g id="node10" class="node">
+<title>services.rotation_service.RotationService._stale_count</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M3225.5,-473.5C3225.5,-473.5 2915.5,-473.5 2915.5,-473.5 2909.5,-473.5 2903.5,-467.5 2903.5,-461.5 2903.5,-461.5 2903.5,-446 2903.5,-446 2903.5,-440 2909.5,-434 2915.5,-434 2915.5,-434 3225.5,-434 3225.5,-434 3231.5,-434 3237.5,-440 3237.5,-446 3237.5,-446 3237.5,-461.5 3237.5,-461.5 3237.5,-467.5 3231.5,-473.5 3225.5,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3070.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService._stale_count</text>
+</g>
+<!-- services.rotation_service.RotationService._stale -->
+<g id="node16" class="node">
+<title>services.rotation_service.RotationService._stale</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M3188.75,-394C3188.75,-394 2952.25,-394 2952.25,-394 2946.25,-394 2940.25,-388 2940.25,-382 2940.25,-382 2940.25,-366.5 2940.25,-366.5 2940.25,-360.5 2946.25,-354.5 2952.25,-354.5 2952.25,-354.5 3188.75,-354.5 3188.75,-354.5 3194.75,-354.5 3200.75,-360.5 3200.75,-366.5 3200.75,-366.5 3200.75,-382 3200.75,-382 3200.75,-388 3194.75,-394 3188.75,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="3070.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService._stale</text>
+</g>
+<!-- services.rotation_service.RotationService._stale_count&#45;&gt;services.rotation_service.RotationService._stale -->
+<g id="edge72" class="edge">
+<title>services.rotation_service.RotationService._stale_count&#45;&gt;services.rotation_service.RotationService._stale</title>
+<path fill="none" stroke="#77776f" d="M3070.5,-433.59C3070.5,-424.65 3070.5,-413.82 3070.5,-403.93"/>
+<polygon fill="#77776f" stroke="#77776f" points="3073.3,-403.97 3070.5,-395.97 3067.7,-403.97 3073.3,-403.97"/>
+</g>
+<!-- services.rotation_service.RotationService.status -->
+<g id="node11" class="node">
+<title>services.rotation_service.RotationService.status</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M4075.25,-473.5C4075.25,-473.5 3835.75,-473.5 3835.75,-473.5 3829.75,-473.5 3823.75,-467.5 3823.75,-461.5 3823.75,-461.5 3823.75,-446 3823.75,-446 3823.75,-440 3829.75,-434 3835.75,-434 3835.75,-434 4075.25,-434 4075.25,-434 4081.25,-434 4087.25,-440 4087.25,-446 4087.25,-446 4087.25,-461.5 4087.25,-461.5 4087.25,-467.5 4081.25,-473.5 4075.25,-473.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3955.5" y="-444.8" font-family="PT Sans" font-size="26.00" fill="#161616">RotationService.status</text>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;services.rotation_service.RotationService._stale -->
+<g id="edge73" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;services.rotation_service.RotationService._stale</title>
+<path fill="none" stroke="#77776f" d="M3823.44,-444.4C3674.73,-434.52 3425.95,-416.52 3212.5,-394 3211.8,-393.93 3211.11,-393.85 3210.41,-393.78"/>
+<polygon fill="#77776f" stroke="#77776f" points="3210.99,-391.03 3202.74,-392.94 3210.38,-396.59 3210.99,-391.03"/>
+</g>
+<!-- tool:islice -->
+<g id="node53" class="node">
+<title>tool:islice</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="4412.5,-76 4324.5,-76 4324.5,-36.5 4412.5,-36.5 4412.5,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="4368.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">islice()</text>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;tool:islice -->
+<g id="edge74" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;tool:islice</title>
+<path fill="none" stroke="#2f5da8" d="M4074.39,-433.55C4202.58,-409.4 4388.5,-362.82 4388.5,-295.75 4388.5,-295.75 4388.5,-295.75 4388.5,-214.25 4388.5,-168.93 4380.2,-116.84 4374.29,-85.51"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="4377.1,-85.29 4372.83,-77.97 4371.6,-86.36 4377.1,-85.29"/>
+</g>
+<!-- tool:list -->
+<g id="node54" class="node">
+<title>tool:list</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="4283.25,-76 4217.75,-76 4217.75,-36.5 4283.25,-36.5 4283.25,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="4250.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">list()</text>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;tool:list -->
+<g id="edge75" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;tool:list</title>
+<path fill="none" stroke="#2f5da8" d="M3988.84,-433.6C4055.75,-392.85 4204.04,-290.12 4251.5,-155.5 4259.44,-132.96 4258.39,-105.67 4255.82,-85.58"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="4258.61,-85.35 4254.68,-77.84 4253.07,-86.17 4258.61,-85.35"/>
+</g>
+<!-- tool:map -->
+<g id="node55" class="node">
+<title>tool:map</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="3532,-76 3453,-76 3453,-36.5 3532,-36.5 3532,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3492.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">map()</text>
+</g>
+<!-- services.rotation_service.RotationService.status&#45;&gt;tool:map -->
+<g id="edge76" class="edge">
+<title>services.rotation_service.RotationService.status&#45;&gt;tool:map</title>
+<path fill="none" stroke="#2f5da8" d="M3919.52,-433.68C3873.57,-408.7 3792.35,-362.41 3728.5,-314.5 3644.71,-251.63 3621.72,-235.85 3554.5,-155.5 3535.93,-133.3 3518.7,-105.12 3507.14,-84.63"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3509.61,-83.32 3503.28,-77.69 3504.72,-86.04 3509.61,-83.32"/>
+</g>
+<!-- L3 -->
+<g id="node17" class="node">
+<title>L3</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-286.2" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 3</text>
+</g>
+<!-- L4&#45;&gt;L3 -->
+<!-- dotenv._key_and_value -->
+<g id="node21" class="node">
+<title>dotenv._key_and_value</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1861.75,-314.5C1861.75,-314.5 1619.25,-314.5 1619.25,-314.5 1613.25,-314.5 1607.25,-308.5 1607.25,-302.5 1607.25,-302.5 1607.25,-287 1607.25,-287 1607.25,-281 1613.25,-275 1619.25,-275 1619.25,-275 1861.75,-275 1861.75,-275 1867.75,-275 1873.75,-281 1873.75,-287 1873.75,-287 1873.75,-302.5 1873.75,-302.5 1873.75,-308.5 1867.75,-314.5 1861.75,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1740.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._key_and_value</text>
+</g>
+<!-- dotenv.parse&#45;&gt;dotenv._key_and_value -->
+<g id="edge58" class="edge">
+<title>dotenv.parse&#45;&gt;dotenv._key_and_value</title>
+<path fill="none" stroke="#77776f" d="M1317.48,-360.8C1395.22,-348.84 1514.09,-330.56 1606.05,-316.42"/>
+<polygon fill="#77776f" stroke="#77776f" points="1606.45,-319.2 1613.93,-315.21 1605.6,-313.66 1606.45,-319.2"/>
+</g>
+<!-- dotenv._is_assignment -->
+<g id="node35" class="node">
+<title>dotenv._is_assignment</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M735.25,-155.5C735.25,-155.5 495.75,-155.5 495.75,-155.5 489.75,-155.5 483.75,-149.5 483.75,-143.5 483.75,-143.5 483.75,-128 483.75,-128 483.75,-122 489.75,-116 495.75,-116 495.75,-116 735.25,-116 735.25,-116 741.25,-116 747.25,-122 747.25,-128 747.25,-128 747.25,-143.5 747.25,-143.5 747.25,-149.5 741.25,-155.5 735.25,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="615.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._is_assignment</text>
+</g>
+<!-- dotenv.parse&#45;&gt;dotenv._is_assignment -->
+<g id="edge56" class="edge">
+<title>dotenv.parse&#45;&gt;dotenv._is_assignment</title>
+<path fill="none" stroke="#77776f" d="M1180.84,-352.05C1064.09,-307.59 794.49,-204.92 674.71,-159.3"/>
+<polygon fill="#77776f" stroke="#77776f" points="675.89,-156.75 667.41,-156.52 673.89,-161.99 675.89,-156.75"/>
+</g>
+<!-- dotenv._is_statement -->
+<g id="node36" class="node">
+<title>dotenv._is_statement</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1005.38,-155.5C1005.38,-155.5 781.62,-155.5 781.62,-155.5 775.62,-155.5 769.62,-149.5 769.62,-143.5 769.62,-143.5 769.62,-128 769.62,-128 769.62,-122 775.62,-116 781.62,-116 781.62,-116 1005.38,-116 1005.38,-116 1011.38,-116 1017.38,-122 1017.38,-128 1017.38,-128 1017.38,-143.5 1017.38,-143.5 1017.38,-149.5 1011.38,-155.5 1005.38,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="893.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._is_statement</text>
+</g>
+<!-- dotenv.parse&#45;&gt;dotenv._is_statement -->
+<g id="edge57" class="edge">
+<title>dotenv.parse&#45;&gt;dotenv._is_statement</title>
+<path fill="none" stroke="#77776f" d="M1205.76,-352.05C1142.11,-308.17 996.22,-207.58 928.83,-161.11"/>
+<polygon fill="#77776f" stroke="#77776f" points="930.81,-159.08 922.64,-156.84 927.64,-163.69 930.81,-159.08"/>
+</g>
+<!-- dotenv._split -->
+<g id="node37" class="node">
+<title>dotenv._split</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1183.25,-155.5C1183.25,-155.5 1051.75,-155.5 1051.75,-155.5 1045.75,-155.5 1039.75,-149.5 1039.75,-143.5 1039.75,-143.5 1039.75,-128 1039.75,-128 1039.75,-122 1045.75,-116 1051.75,-116 1051.75,-116 1183.25,-116 1183.25,-116 1189.25,-116 1195.25,-122 1195.25,-128 1195.25,-128 1195.25,-143.5 1195.25,-143.5 1195.25,-149.5 1189.25,-155.5 1183.25,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1117.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._split</text>
+</g>
+<!-- dotenv.parse&#45;&gt;dotenv._split -->
+<g id="edge59" class="edge">
+<title>dotenv.parse&#45;&gt;dotenv._split</title>
+<path fill="none" stroke="#77776f" d="M1225.94,-352.26C1204.36,-309.37 1155.22,-211.71 1131.21,-164"/>
+<polygon fill="#77776f" stroke="#77776f" points="1133.81,-162.94 1127.72,-157.05 1128.81,-165.46 1133.81,-162.94"/>
+</g>
+<!-- dotenv._without_export -->
+<g id="node39" class="node">
+<title>dotenv._without_export</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1482,-155.5C1482,-155.5 1229,-155.5 1229,-155.5 1223,-155.5 1217,-149.5 1217,-143.5 1217,-143.5 1217,-128 1217,-128 1217,-122 1223,-116 1229,-116 1229,-116 1482,-116 1482,-116 1488,-116 1494,-122 1494,-128 1494,-128 1494,-143.5 1494,-143.5 1494,-149.5 1488,-155.5 1482,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1355.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._without_export</text>
+</g>
+<!-- dotenv.parse&#45;&gt;dotenv._without_export -->
+<g id="edge60" class="edge">
+<title>dotenv.parse&#45;&gt;dotenv._without_export</title>
+<path fill="none" stroke="#77776f" d="M1247.06,-352.26C1268.64,-309.37 1317.78,-211.71 1341.79,-164"/>
+<polygon fill="#77776f" stroke="#77776f" points="1344.19,-165.46 1345.28,-157.05 1339.19,-162.94 1344.19,-165.46"/>
+</g>
+<!-- dotenv.parse&#45;&gt;tool:dict -->
+<g id="edge61" class="edge">
+<title>dotenv.parse&#45;&gt;tool:dict</title>
+<path fill="none" stroke="#2f5da8" d="M1155.77,-357.13C1103.51,-346.22 1034.14,-330.86 973.5,-314.5 747.95,-253.64 610.46,-344.02 472.5,-155.5 456.81,-134.06 470.4,-104.79 484.79,-83.79"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="486.99,-85.53 489.4,-77.4 482.45,-82.25 486.99,-85.53"/>
+</g>
+<!-- tool:filter -->
+<g id="node52" class="node">
+<title>tool:filter</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="3016.25,-76 2932.75,-76 2932.75,-36.5 3016.25,-36.5 3016.25,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2974.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">filter()</text>
+</g>
+<!-- dotenv.parse&#45;&gt;tool:filter -->
+<g id="edge62" class="edge">
+<title>dotenv.parse&#45;&gt;tool:filter</title>
+<path fill="none" stroke="#2f5da8" d="M1317.41,-371.67C1594.37,-365.98 2490.37,-345.28 2543.5,-314.5 2633.92,-262.12 2583.12,-174.81 2669.5,-116 2710.06,-88.39 2847.06,-70.35 2922.91,-62.22"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2923.12,-65.01 2930.78,-61.39 2922.54,-59.44 2923.12,-65.01"/>
+</g>
+<!-- dotenv.parse&#45;&gt;tool:map -->
+<g id="edge63" class="edge">
+<title>dotenv.parse&#45;&gt;tool:map</title>
+<path fill="none" stroke="#2f5da8" d="M1317.29,-372.35C1677.67,-368.17 3124.8,-349.25 3214.5,-314.5 3239.63,-304.77 3236.66,-287.56 3260.5,-275 3321.54,-242.83 3357.71,-279.43 3410.5,-235 3434.71,-214.62 3467.1,-129.81 3482.95,-85.11"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3485.56,-86.12 3485.57,-77.64 3480.28,-84.26 3485.56,-86.12"/>
+</g>
+<!-- domain.views.audit_feed -->
+<g id="node20" class="node">
+<title>domain.views.audit_feed</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M3927.38,-314.5C3927.38,-314.5 3751.62,-314.5 3751.62,-314.5 3745.62,-314.5 3739.62,-308.5 3739.62,-302.5 3739.62,-302.5 3739.62,-287 3739.62,-287 3739.62,-281 3745.62,-275 3751.62,-275 3751.62,-275 3927.38,-275 3927.38,-275 3933.38,-275 3939.38,-281 3939.38,-287 3939.38,-287 3939.38,-302.5 3939.38,-302.5 3939.38,-308.5 3933.38,-314.5 3927.38,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3839.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">views.audit_feed</text>
+</g>
+<!-- services.audit_service.AuditService.list_events&#45;&gt;domain.views.audit_feed -->
+<g id="edge66" class="edge">
+<title>services.audit_service.AuditService.list_events&#45;&gt;domain.views.audit_feed</title>
+<path fill="none" stroke="#77776f" d="M3480.72,-354.04C3556.41,-341.74 3654,-325.89 3728.28,-313.82"/>
+<polygon fill="#77776f" stroke="#77776f" points="3728.28,-316.66 3735.73,-312.61 3727.39,-311.13 3728.28,-316.66"/>
+</g>
+<!-- repositories.Repository.filter -->
+<g id="node22" class="node">
+<title>repositories.Repository.filter</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M3449.5,-314.5C3449.5,-314.5 3283.5,-314.5 3283.5,-314.5 3277.5,-314.5 3271.5,-308.5 3271.5,-302.5 3271.5,-302.5 3271.5,-287 3271.5,-287 3271.5,-281 3277.5,-275 3283.5,-275 3283.5,-275 3449.5,-275 3449.5,-275 3455.5,-275 3461.5,-281 3461.5,-287 3461.5,-287 3461.5,-302.5 3461.5,-302.5 3461.5,-308.5 3455.5,-314.5 3449.5,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3366.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">Repository.filter</text>
+</g>
+<!-- services.audit_service.AuditService.list_events&#45;&gt;repositories.Repository.filter -->
+<g id="edge67" class="edge">
+<title>services.audit_service.AuditService.list_events&#45;&gt;repositories.Repository.filter</title>
+<path fill="none" stroke="#77776f" d="M3363.49,-354.09C3363.95,-345.15 3364.51,-334.32 3365.02,-324.43"/>
+<polygon fill="#77776f" stroke="#77776f" points="3367.81,-324.6 3365.43,-316.47 3362.22,-324.31 3367.81,-324.6"/>
+</g>
+<!-- services.auth_service.AuthService._owner_id -->
+<g id="node15" class="node">
+<title>services.auth_service.AuthService._owner_id</title>
+<path fill="#f3dccb" stroke="#9c3d0e" d="M2835,-394C2835,-394 2594,-394 2594,-394 2588,-394 2582,-388 2582,-382 2582,-382 2582,-366.5 2582,-366.5 2582,-360.5 2588,-354.5 2594,-354.5 2594,-354.5 2835,-354.5 2835,-354.5 2841,-354.5 2847,-360.5 2847,-366.5 2847,-366.5 2847,-382 2847,-382 2847,-388 2841,-394 2835,-394"/>
+<text xml:space="preserve" text-anchor="middle" x="2714.5" y="-365.3" font-family="PT Sans" font-size="26.00" fill="#161616">AuthService._owner_id</text>
+</g>
+<!-- services.auth_service.AuthService._owner_id&#45;&gt;repositories.Repository.filter -->
+<g id="edge69" class="edge">
+<title>services.auth_service.AuthService._owner_id&#45;&gt;repositories.Repository.filter</title>
+<path fill="none" stroke="#77776f" d="M2847.36,-360.94C2956.82,-350.29 3116.01,-333.61 3254.5,-314.5 3256.98,-314.16 3259.49,-313.8 3262.01,-313.44"/>
+<polygon fill="#77776f" stroke="#77776f" points="3262.24,-316.24 3269.74,-312.3 3261.42,-310.7 3262.24,-316.24"/>
+</g>
+<!-- domain.access.owner_of -->
+<g id="node24" class="node">
+<title>domain.access.owner_of</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M2507.38,-235C2507.38,-235 2337.62,-235 2337.62,-235 2331.62,-235 2325.62,-229 2325.62,-223 2325.62,-223 2325.62,-207.5 2325.62,-207.5 2325.62,-201.5 2331.62,-195.5 2337.62,-195.5 2337.62,-195.5 2507.38,-195.5 2507.38,-195.5 2513.38,-195.5 2519.38,-201.5 2519.38,-207.5 2519.38,-207.5 2519.38,-223 2519.38,-223 2519.38,-229 2513.38,-235 2507.38,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="2422.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">access.owner_of</text>
+</g>
+<!-- services.auth_service.AuthService._owner_id&#45;&gt;domain.access.owner_of -->
+<g id="edge68" class="edge">
+<title>services.auth_service.AuthService._owner_id&#45;&gt;domain.access.owner_of</title>
+<path fill="none" stroke="#77776f" d="M2682.72,-354.11C2648.66,-333.8 2592.83,-301.11 2543.5,-275 2521.82,-263.53 2497.56,-251.58 2476.49,-241.48"/>
+<polygon fill="#77776f" stroke="#77776f" points="2477.77,-238.99 2469.35,-238.07 2475.36,-244.04 2477.77,-238.99"/>
+</g>
+<!-- domain.rotation.stale_revisions -->
+<g id="node19" class="node">
+<title>domain.rotation.stale_revisions</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M3191.5,-314.5C3191.5,-314.5 2941.5,-314.5 2941.5,-314.5 2935.5,-314.5 2929.5,-308.5 2929.5,-302.5 2929.5,-302.5 2929.5,-287 2929.5,-287 2929.5,-281 2935.5,-275 2941.5,-275 2941.5,-275 3191.5,-275 3191.5,-275 3197.5,-275 3203.5,-281 3203.5,-287 3203.5,-287 3203.5,-302.5 3203.5,-302.5 3203.5,-308.5 3197.5,-314.5 3191.5,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3066.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">rotation.stale_revisions</text>
+</g>
+<!-- services.rotation_service.RotationService._stale&#45;&gt;domain.rotation.stale_revisions -->
+<g id="edge70" class="edge">
+<title>services.rotation_service.RotationService._stale&#45;&gt;domain.rotation.stale_revisions</title>
+<path fill="none" stroke="#77776f" d="M3069.51,-354.09C3069.08,-345.71 3068.56,-335.67 3068.08,-326.29"/>
+<polygon fill="#77776f" stroke="#77776f" points="3070.88,-326.22 3067.67,-318.38 3065.28,-326.51 3070.88,-326.22"/>
+</g>
+<!-- services.rotation_service.RotationService._stale&#45;&gt;repositories.Repository.filter -->
+<g id="edge71" class="edge">
+<title>services.rotation_service.RotationService._stale&#45;&gt;repositories.Repository.filter</title>
+<path fill="none" stroke="#77776f" d="M3143.67,-354.09C3186.27,-342.94 3240.1,-328.84 3284.18,-317.3"/>
+<polygon fill="#77776f" stroke="#77776f" points="3284.65,-320.07 3291.68,-315.34 3283.23,-314.66 3284.65,-320.07"/>
+</g>
+<!-- L2 -->
+<g id="node23" class="node">
+<title>L2</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-206.7" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 2</text>
+</g>
+<!-- L3&#45;&gt;L2 -->
+<!-- domain.access.acting_user -->
+<g id="node18" class="node">
+<title>domain.access.acting_user</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M2520.5,-314.5C2520.5,-314.5 2324.5,-314.5 2324.5,-314.5 2318.5,-314.5 2312.5,-308.5 2312.5,-302.5 2312.5,-302.5 2312.5,-287 2312.5,-287 2312.5,-281 2318.5,-275 2324.5,-275 2324.5,-275 2520.5,-275 2520.5,-275 2526.5,-275 2532.5,-281 2532.5,-287 2532.5,-287 2532.5,-302.5 2532.5,-302.5 2532.5,-308.5 2526.5,-314.5 2520.5,-314.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2422.5" y="-285.8" font-family="PT Sans" font-size="26.00" fill="#161616">access.acting_user</text>
+</g>
+<!-- domain.access.acting_user&#45;&gt;domain.access.owner_of -->
+<g id="edge22" class="edge">
+<title>domain.access.acting_user&#45;&gt;domain.access.owner_of</title>
+<path fill="none" stroke="#77776f" d="M2422.5,-274.59C2422.5,-266.21 2422.5,-256.17 2422.5,-246.79"/>
+<polygon fill="#77776f" stroke="#77776f" points="2425.3,-246.88 2422.5,-238.88 2419.7,-246.88 2425.3,-246.88"/>
+</g>
+<!-- domain.rotation._place -->
+<g id="node26" class="node">
+<title>domain.rotation._place</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M2888.62,-235C2888.62,-235 2732.38,-235 2732.38,-235 2726.38,-235 2720.38,-229 2720.38,-223 2720.38,-223 2720.38,-207.5 2720.38,-207.5 2720.38,-201.5 2726.38,-195.5 2732.38,-195.5 2732.38,-195.5 2888.62,-195.5 2888.62,-195.5 2894.62,-195.5 2900.62,-201.5 2900.62,-207.5 2900.62,-207.5 2900.62,-223 2900.62,-223 2900.62,-229 2894.62,-235 2888.62,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="2810.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">rotation._place</text>
+</g>
+<!-- domain.rotation.stale_revisions&#45;&gt;domain.rotation._place -->
+<g id="edge34" class="edge">
+<title>domain.rotation.stale_revisions&#45;&gt;domain.rotation._place</title>
+<path fill="none" stroke="#77776f" d="M2996.55,-272.57C2961.2,-261.87 2918.36,-248.9 2882.7,-238.11"/>
+<polygon fill="#77776f" stroke="#77776f" points="2883.72,-235.49 2875.25,-235.85 2882.1,-240.85 2883.72,-235.49"/>
+</g>
+<!-- functional.index_by -->
+<g id="node40" class="node">
+<title>functional.index_by</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M3840.5,-155.5C3840.5,-155.5 3632.5,-155.5 3632.5,-155.5 3626.5,-155.5 3620.5,-149.5 3620.5,-143.5 3620.5,-143.5 3620.5,-128 3620.5,-128 3620.5,-122 3626.5,-116 3632.5,-116 3632.5,-116 3840.5,-116 3840.5,-116 3846.5,-116 3852.5,-122 3852.5,-128 3852.5,-128 3852.5,-143.5 3852.5,-143.5 3852.5,-149.5 3846.5,-155.5 3840.5,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3736.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">functional.index_by</text>
+</g>
+<!-- domain.rotation.stale_revisions&#45;&gt;functional.index_by -->
+<g id="edge35" class="edge">
+<title>domain.rotation.stale_revisions&#45;&gt;functional.index_by</title>
+<path fill="none" stroke="#77776f" d="M3205.68,-275.04C3271,-265.13 3349.68,-251.55 3419.5,-235 3506.38,-214.41 3604.23,-182.75 3667.94,-160.96"/>
+<polygon fill="#77776f" stroke="#77776f" points="3668.61,-163.69 3675.26,-158.45 3666.79,-158.39 3668.61,-163.69"/>
+</g>
+<!-- domain.rotation.stale_revisions&#45;&gt;tool:filter -->
+<g id="edge36" class="edge">
+<title>domain.rotation.stale_revisions&#45;&gt;tool:filter</title>
+<path fill="none" stroke="#2f5da8" d="M3055.73,-272.59C3042.35,-245.8 3019.37,-198 3003.5,-155.5 2994.84,-132.3 2987.02,-105.28 2981.69,-85.45"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2984.42,-84.83 2979.67,-77.81 2979.01,-86.26 2984.42,-84.83"/>
+</g>
+<!-- domain.rotation.stale_revisions&#45;&gt;tool:map -->
+<g id="edge37" class="edge">
+<title>domain.rotation.stale_revisions&#45;&gt;tool:map</title>
+<path fill="none" stroke="#2f5da8" d="M3205.62,-273.75C3282.45,-261.63 3365.22,-246.36 3379.5,-235 3424.66,-199.06 3398.53,-163.37 3431.5,-116 3439.98,-103.82 3451.25,-92.12 3461.79,-82.41"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3463.36,-84.76 3467.45,-77.34 3459.63,-80.59 3463.36,-84.76"/>
+</g>
+<!-- tool:sorted -->
+<g id="node58" class="node">
+<title>tool:sorted</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="3148.62,-76 3046.38,-76 3046.38,-36.5 3148.62,-36.5 3148.62,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3097.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">sorted()</text>
+</g>
+<!-- domain.rotation.stale_revisions&#45;&gt;tool:sorted -->
+<g id="edge38" class="edge">
+<title>domain.rotation.stale_revisions&#45;&gt;tool:sorted</title>
+<path fill="none" stroke="#2f5da8" d="M3069.25,-272.76C3074.84,-230.14 3087.51,-133.43 3093.81,-85.4"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3096.56,-86 3094.82,-77.7 3091,-85.27 3096.56,-86"/>
+</g>
+<!-- domain.views.event_to_dict -->
+<g id="node27" class="node">
+<title>domain.views.event_to_dict</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M4091.75,-235C4091.75,-235 3885.25,-235 3885.25,-235 3879.25,-235 3873.25,-229 3873.25,-223 3873.25,-223 3873.25,-207.5 3873.25,-207.5 3873.25,-201.5 3879.25,-195.5 3885.25,-195.5 3885.25,-195.5 4091.75,-195.5 4091.75,-195.5 4097.75,-195.5 4103.75,-201.5 4103.75,-207.5 4103.75,-207.5 4103.75,-223 4103.75,-223 4103.75,-229 4097.75,-235 4091.75,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="3988.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">views.event_to_dict</text>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;domain.views.event_to_dict -->
+<g id="edge40" class="edge">
+<title>domain.views.audit_feed&#45;&gt;domain.views.event_to_dict</title>
+<path fill="none" stroke="#77776f" d="M3880.21,-272.57C3899.74,-262.42 3923.2,-250.22 3943.28,-239.77"/>
+<polygon fill="#77776f" stroke="#77776f" points="3944.51,-242.29 3950.31,-236.11 3941.92,-237.32 3944.51,-242.29"/>
+</g>
+<!-- domain.views._about -->
+<g id="node33" class="node">
+<title>domain.views._about</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M4204.75,-155.5C4204.75,-155.5 4070.25,-155.5 4070.25,-155.5 4064.25,-155.5 4058.25,-149.5 4058.25,-143.5 4058.25,-143.5 4058.25,-128 4058.25,-128 4058.25,-122 4064.25,-116 4070.25,-116 4070.25,-116 4204.75,-116 4204.75,-116 4210.75,-116 4216.75,-122 4216.75,-128 4216.75,-128 4216.75,-143.5 4216.75,-143.5 4216.75,-149.5 4210.75,-155.5 4204.75,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="4137.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">views._about</text>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;domain.views._about -->
+<g id="edge39" class="edge">
+<title>domain.views.audit_feed&#45;&gt;domain.views._about</title>
+<path fill="none" stroke="#77776f" d="M3941.61,-283.38C4009.29,-274.42 4089.97,-259.06 4114.5,-235 4132.91,-216.94 4137.75,-187.16 4138.54,-165.11"/>
+<polygon fill="#77776f" stroke="#77776f" points="4141.34,-165.44 4138.64,-157.41 4135.74,-165.37 4141.34,-165.44"/>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;functional.index_by -->
+<g id="edge41" class="edge">
+<title>domain.views.audit_feed&#45;&gt;functional.index_by</title>
+<path fill="none" stroke="#77776f" d="M3825.61,-272.58C3807.51,-244.99 3775.8,-196.65 3755.49,-165.69"/>
+<polygon fill="#77776f" stroke="#77776f" points="3757.89,-164.26 3751.17,-159.1 3753.21,-167.33 3757.89,-164.26"/>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;tool:filter -->
+<g id="edge42" class="edge">
+<title>domain.views.audit_feed&#45;&gt;tool:filter</title>
+<path fill="none" stroke="#2f5da8" d="M3737.46,-289.06C3557.07,-280.19 3195.86,-259.62 3143.5,-235 3073.02,-201.86 3016.99,-125.34 2990.73,-84.35"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2993.17,-82.97 2986.54,-77.69 2988.43,-85.95 2993.17,-82.97"/>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;tool:islice -->
+<g id="edge43" class="edge">
+<title>domain.views.audit_feed&#45;&gt;tool:islice</title>
+<path fill="none" stroke="#2f5da8" d="M3941.65,-292.53C4013.83,-287.95 4110.95,-274.06 4187.5,-235 4259.04,-198.5 4320.49,-123.82 4349.94,-83.86"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="4352.06,-85.7 4354.5,-77.58 4347.53,-82.41 4352.06,-85.7"/>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;tool:list -->
+<g id="edge44" class="edge">
+<title>domain.views.audit_feed&#45;&gt;tool:list</title>
+<path fill="none" stroke="#2f5da8" d="M3941.6,-287.92C4002.36,-281.11 4079.45,-266.45 4141.5,-235 4187.93,-211.47 4201.31,-200.48 4227.5,-155.5 4240,-134.03 4245.71,-106.2 4248.31,-85.65"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="4251.1,-85.96 4249.19,-77.7 4245.53,-85.35 4251.1,-85.96"/>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;tool:map -->
+<g id="edge45" class="edge">
+<title>domain.views.audit_feed&#45;&gt;tool:map</title>
+<path fill="none" stroke="#2f5da8" d="M3800.07,-272.55C3753.29,-246.84 3673.59,-201.24 3609.5,-155.5 3577.41,-132.6 3543.15,-103.17 3520.05,-82.52"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3522.2,-80.69 3514.38,-77.42 3518.45,-84.85 3522.2,-80.69"/>
+</g>
+<!-- tool:reversed -->
+<g id="node57" class="node">
+<title>tool:reversed</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="3949.62,-76 3823.38,-76 3823.38,-36.5 3949.62,-36.5 3949.62,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3886.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">reversed()</text>
+</g>
+<!-- domain.views.audit_feed&#45;&gt;tool:reversed -->
+<g id="edge46" class="edge">
+<title>domain.views.audit_feed&#45;&gt;tool:reversed</title>
+<path fill="none" stroke="#2f5da8" d="M3843.67,-272.76C3852.14,-230.14 3871.36,-133.43 3880.91,-85.4"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3883.63,-86.08 3882.44,-77.68 3878.13,-84.98 3883.63,-86.08"/>
+</g>
+<!-- dotenv._parse_value -->
+<g id="node28" class="node">
+<title>dotenv._parse_value</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1856.88,-235C1856.88,-235 1642.12,-235 1642.12,-235 1636.12,-235 1630.12,-229 1630.12,-223 1630.12,-223 1630.12,-207.5 1630.12,-207.5 1630.12,-201.5 1636.12,-195.5 1642.12,-195.5 1642.12,-195.5 1856.88,-195.5 1856.88,-195.5 1862.88,-195.5 1868.88,-201.5 1868.88,-207.5 1868.88,-207.5 1868.88,-223 1868.88,-223 1868.88,-229 1862.88,-235 1856.88,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="1749.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._parse_value</text>
+</g>
+<!-- dotenv._key_and_value&#45;&gt;dotenv._parse_value -->
+<g id="edge48" class="edge">
+<title>dotenv._key_and_value&#45;&gt;dotenv._parse_value</title>
+<path fill="none" stroke="#77776f" d="M1742.72,-274.59C1743.77,-265.56 1745.05,-254.59 1746.21,-244.62"/>
+<polygon fill="#77776f" stroke="#77776f" points="1748.95,-245.23 1747.1,-236.96 1743.39,-244.58 1748.95,-245.23"/>
+</g>
+<!-- domain.query.filter_where -->
+<g id="node25" class="node">
+<title>domain.query.filter_where</title>
+<path fill="#d8e6da" stroke="#2b6338" stroke-width="5" d="M3356.88,-235C3356.88,-235 3166.12,-235 3166.12,-235 3160.12,-235 3154.12,-229 3154.12,-223 3154.12,-223 3154.12,-207.5 3154.12,-207.5 3154.12,-201.5 3160.12,-195.5 3166.12,-195.5 3166.12,-195.5 3356.88,-195.5 3356.88,-195.5 3362.88,-195.5 3368.88,-201.5 3368.88,-207.5 3368.88,-207.5 3368.88,-223 3368.88,-223 3368.88,-229 3362.88,-235 3356.88,-235"/>
+<text xml:space="preserve" text-anchor="middle" x="3261.5" y="-206.3" font-family="PT Sans" font-size="26.00" fill="#161616">query.filter_where</text>
+</g>
+<!-- repositories.Repository.filter&#45;&gt;domain.query.filter_where -->
+<g id="edge65" class="edge">
+<title>repositories.Repository.filter&#45;&gt;domain.query.filter_where</title>
+<path fill="none" stroke="#77776f" d="M3340.54,-274.59C3327.63,-265.06 3311.81,-253.39 3297.73,-242.99"/>
+<polygon fill="#77776f" stroke="#77776f" points="3299.43,-240.76 3291.33,-238.27 3296.1,-245.27 3299.43,-240.76"/>
+</g>
+<!-- L1 -->
+<g id="node29" class="node">
+<title>L1</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-127.2" font-family="PT Sans" font-size="24.00" fill="#161616">уровень 1</text>
+</g>
+<!-- L2&#45;&gt;L1 -->
+<!-- domain.access.is_active_owner -->
+<g id="node30" class="node">
+<title>domain.access.is_active_owner</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M2508.75,-155.5C2508.75,-155.5 2266.25,-155.5 2266.25,-155.5 2260.25,-155.5 2254.25,-149.5 2254.25,-143.5 2254.25,-143.5 2254.25,-128 2254.25,-128 2254.25,-122 2260.25,-116 2266.25,-116 2266.25,-116 2508.75,-116 2508.75,-116 2514.75,-116 2520.75,-122 2520.75,-128 2520.75,-128 2520.75,-143.5 2520.75,-143.5 2520.75,-149.5 2514.75,-155.5 2508.75,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2387.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">access.is_active_owner</text>
+</g>
+<!-- domain.access.owner_of&#45;&gt;domain.access.is_active_owner -->
+<g id="edge23" class="edge">
+<title>domain.access.owner_of&#45;&gt;domain.access.is_active_owner</title>
+<path fill="none" stroke="#77776f" d="M2412.94,-193.07C2408.95,-184.24 2404.26,-173.87 2400.01,-164.44"/>
+<polygon fill="#77776f" stroke="#77776f" points="2402.56,-163.3 2396.72,-157.16 2397.46,-165.61 2402.56,-163.3"/>
+</g>
+<!-- domain.access.owner_of&#45;&gt;tool:filter -->
+<g id="edge24" class="edge">
+<title>domain.access.owner_of&#45;&gt;tool:filter</title>
+<path fill="none" stroke="#2f5da8" d="M2465.57,-193C2485.98,-182.44 2510.44,-169.06 2531.5,-155.5 2555.9,-139.79 2556.76,-127.29 2583.5,-116 2697.97,-67.68 2846.04,-58.32 2922.97,-56.98"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2922.97,-59.78 2930.93,-56.87 2922.89,-54.18 2922.97,-59.78"/>
+</g>
+<!-- tool:min -->
+<g id="node56" class="node">
+<title>tool:min</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="2281,-76 2208,-76 2208,-36.5 2281,-36.5 2281,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="2244.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">min()</text>
+</g>
+<!-- domain.access.owner_of&#45;&gt;tool:min -->
+<g id="edge25" class="edge">
+<title>domain.access.owner_of&#45;&gt;tool:min</title>
+<path fill="none" stroke="#2f5da8" d="M2323.13,-204.28C2292.63,-196 2262.21,-181.33 2243.5,-155.5 2229.01,-135.49 2231.23,-106.68 2235.9,-85.43"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="2238.6,-86.16 2237.8,-77.72 2233.16,-84.82 2238.6,-86.16"/>
+</g>
+<!-- domain.query.matches -->
+<g id="node31" class="node">
+<title>domain.query.matches</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M3356.38,-155.5C3356.38,-155.5 3204.62,-155.5 3204.62,-155.5 3198.62,-155.5 3192.62,-149.5 3192.62,-143.5 3192.62,-143.5 3192.62,-128 3192.62,-128 3192.62,-122 3198.62,-116 3204.62,-116 3204.62,-116 3356.38,-116 3356.38,-116 3362.38,-116 3368.38,-122 3368.38,-128 3368.38,-128 3368.38,-143.5 3368.38,-143.5 3368.38,-149.5 3362.38,-155.5 3356.38,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3280.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">query.matches</text>
+</g>
+<!-- domain.query.filter_where&#45;&gt;domain.query.matches -->
+<g id="edge26" class="edge">
+<title>domain.query.filter_where&#45;&gt;domain.query.matches</title>
+<path fill="none" stroke="#77776f" d="M3266.69,-193.07C3268.83,-184.33 3271.35,-174.08 3273.64,-164.74"/>
+<polygon fill="#77776f" stroke="#77776f" points="3276.29,-165.69 3275.47,-157.25 3270.85,-164.36 3276.29,-165.69"/>
+</g>
+<!-- domain.query.filter_where&#45;&gt;tool:filter -->
+<g id="edge27" class="edge">
+<title>domain.query.filter_where&#45;&gt;tool:filter</title>
+<path fill="none" stroke="#2f5da8" d="M3214.96,-193.02C3192,-182.25 3164.04,-168.68 3139.5,-155.5 3095.23,-131.72 3045.89,-101.88 3012.8,-81.37"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3014.31,-79.01 3006.04,-77.16 3011.35,-83.76 3014.31,-79.01"/>
+</g>
+<!-- domain.query.filter_where&#45;&gt;tool:list -->
+<g id="edge28" class="edge">
+<title>domain.query.filter_where&#45;&gt;tool:list</title>
+<path fill="none" stroke="#2f5da8" d="M3323.23,-193.09C3392.18,-170.34 3507.5,-134.91 3609.5,-116 3725.29,-94.54 4084.89,-68.59 4208.37,-60.09"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="4208.23,-62.91 4216.02,-59.57 4207.85,-57.32 4208.23,-62.91"/>
+</g>
+<!-- domain.query.filter_where&#45;&gt;tool:sorted -->
+<g id="edge29" class="edge">
+<title>domain.query.filter_where&#45;&gt;tool:sorted</title>
+<path fill="none" stroke="#2f5da8" d="M3229.42,-193.23C3214.25,-182.67 3196.27,-169.22 3181.5,-155.5 3157.59,-133.29 3133.74,-104.61 3117.59,-83.98"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3119.84,-82.3 3112.73,-77.69 3115.41,-85.73 3119.84,-82.3"/>
+</g>
+<!-- domain.rotation.StaleRevision -->
+<g id="node32" class="node">
+<title>domain.rotation.StaleRevision</title>
+<path fill="#e9e8e2" stroke="#6b6b66" d="M2928.38,-155.5C2928.38,-155.5 2692.62,-155.5 2692.62,-155.5 2686.62,-155.5 2680.62,-149.5 2680.62,-143.5 2680.62,-143.5 2680.62,-128 2680.62,-128 2680.62,-122 2686.62,-116 2692.62,-116 2692.62,-116 2928.38,-116 2928.38,-116 2934.38,-116 2940.38,-122 2940.38,-128 2940.38,-128 2940.38,-143.5 2940.38,-143.5 2940.38,-149.5 2934.38,-155.5 2928.38,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="2810.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">rotation.StaleRevision</text>
+</g>
+<!-- domain.rotation._place&#45;&gt;domain.rotation.StaleRevision -->
+<g id="edge32" class="edge">
+<title>domain.rotation._place&#45;&gt;domain.rotation.StaleRevision</title>
+<path fill="none" stroke="#77776f" d="M2810.5,-195.09C2810.5,-186.15 2810.5,-175.32 2810.5,-165.43"/>
+<polygon fill="#77776f" stroke="#77776f" points="2813.3,-165.47 2810.5,-157.47 2807.7,-165.47 2813.3,-165.47"/>
+</g>
+<!-- domain.rotation._place&#45;&gt;lang:индекс x[k] -->
+<g id="edge33" class="edge">
+<title>domain.rotation._place&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M2767.53,-195.2C2713.58,-172.2 2617.64,-134.34 2531.5,-116 2316.49,-70.22 2255.85,-108.91 2038.5,-76 2037.95,-75.92 2037.39,-75.83 2036.83,-75.74"/>
+<polygon fill="#b42318" stroke="#b42318" points="2037.53,-73.02 2029.18,-74.46 2036.61,-78.55 2037.53,-73.02"/>
+</g>
+<!-- domain.views.iso -->
+<g id="node34" class="node">
+<title>domain.views.iso</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M4024.38,-155.5C4024.38,-155.5 3932.62,-155.5 3932.62,-155.5 3926.62,-155.5 3920.62,-149.5 3920.62,-143.5 3920.62,-143.5 3920.62,-128 3920.62,-128 3920.62,-122 3926.62,-116 3932.62,-116 3932.62,-116 4024.38,-116 4024.38,-116 4030.38,-116 4036.38,-122 4036.38,-128 4036.38,-128 4036.38,-143.5 4036.38,-143.5 4036.38,-149.5 4030.38,-155.5 4024.38,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="3978.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">views.iso</text>
+</g>
+<!-- domain.views.event_to_dict&#45;&gt;domain.views.iso -->
+<g id="edge47" class="edge">
+<title>domain.views.event_to_dict&#45;&gt;domain.views.iso</title>
+<path fill="none" stroke="#77776f" d="M3986.03,-195.09C3984.86,-186.06 3983.45,-175.09 3982.16,-165.12"/>
+<polygon fill="#77776f" stroke="#77776f" points="3984.97,-165.03 3981.17,-157.46 3979.42,-165.75 3984.97,-165.03"/>
+</g>
+<!-- dotenv._unescape_double -->
+<g id="node38" class="node">
+<title>dotenv._unescape_double</title>
+<path fill="#d8e6da" stroke="#2b6338" d="M1852,-155.5C1852,-155.5 1575,-155.5 1575,-155.5 1569,-155.5 1563,-149.5 1563,-143.5 1563,-143.5 1563,-128 1563,-128 1563,-122 1569,-116 1575,-116 1575,-116 1852,-116 1852,-116 1858,-116 1864,-122 1864,-128 1864,-128 1864,-143.5 1864,-143.5 1864,-149.5 1858,-155.5 1852,-155.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1713.5" y="-126.8" font-family="PT Sans" font-size="26.00" fill="#161616">dotenv._unescape_double</text>
+</g>
+<!-- dotenv._parse_value&#45;&gt;dotenv._unescape_double -->
+<g id="edge49" class="edge">
+<title>dotenv._parse_value&#45;&gt;dotenv._unescape_double</title>
+<path fill="none" stroke="#77776f" d="M1740.6,-195.09C1736.32,-185.87 1731.1,-174.64 1726.39,-164.5"/>
+<polygon fill="#77776f" stroke="#77776f" points="1728.97,-163.4 1723.06,-157.33 1723.89,-165.76 1728.97,-163.4"/>
+</g>
+<!-- dotenv._parse_value&#45;&gt;lang:индекс x[k] -->
+<g id="edge50" class="edge">
+<title>dotenv._parse_value&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M1804.37,-195.1C1827.69,-185.39 1854.32,-172.1 1875.5,-155.5 1901.01,-135.5 1923.44,-105.76 1937.82,-84.25"/>
+<polygon fill="#b42318" stroke="#b42318" points="1940.06,-85.93 1942.1,-77.71 1935.37,-82.87 1940.06,-85.93"/>
+</g>
+<!-- dotenv._parse_value&#45;&gt;lang:срез x[a:b] -->
+<g id="edge51" class="edge">
+<title>dotenv._parse_value&#45;&gt;lang:срез x[a:b]</title>
+<path fill="none" stroke="#b42318" d="M1806.62,-195.06C1837.89,-184.17 1877.14,-169.88 1911.5,-155.5 1967.46,-132.07 2030.17,-101.52 2071.54,-80.75"/>
+<polygon fill="#b42318" stroke="#b42318" points="2072.79,-83.25 2078.68,-77.16 2070.28,-78.25 2072.79,-83.25"/>
+</g>
+<!-- L0 -->
+<g id="node41" class="node">
+<title>L0</title>
+<text xml:space="preserve" text-anchor="middle" x="90.5" y="-47.7" font-family="PT Sans" font-size="24.00" fill="#161616">0 · язык и stdlib</text>
+</g>
+<!-- L1&#45;&gt;L0 -->
+<!-- lang:генератор (…) -->
+<g id="node43" class="node">
+<title>lang:генератор (…)</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="3347.88,-76 3175.12,-76 3175.12,-36.5 3347.88,-36.5 3347.88,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3261.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">генератор (…)</text>
+</g>
+<!-- domain.query.matches&#45;&gt;lang:генератор (…) -->
+<g id="edge30" class="edge">
+<title>domain.query.matches&#45;&gt;lang:генератор (…)</title>
+<path fill="none" stroke="#b42318" d="M3275.8,-115.59C3273.59,-106.56 3270.9,-95.59 3268.46,-85.62"/>
+<polygon fill="#b42318" stroke="#b42318" points="3271.19,-85.03 3266.57,-77.93 3265.75,-86.36 3271.19,-85.03"/>
+</g>
+<!-- tool:all -->
+<g id="node50" class="node">
+<title>tool:all</title>
+<polygon fill="#dce6f5" stroke="#2f5da8" points="3428.88,-76 3370.12,-76 3370.12,-36.5 3428.88,-36.5 3428.88,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3399.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">all()</text>
+</g>
+<!-- domain.query.matches&#45;&gt;tool:all -->
+<g id="edge31" class="edge">
+<title>domain.query.matches&#45;&gt;tool:all</title>
+<path fill="none" stroke="#2f5da8" d="M3309.92,-115.59C3325.79,-105.25 3345.55,-92.39 3362.46,-81.37"/>
+<polygon fill="#2f5da8" stroke="#2f5da8" points="3363.57,-83.99 3368.74,-77.28 3360.51,-79.3 3363.57,-83.99"/>
+</g>
+<!-- lang:изменение на месте -->
+<g id="node45" class="node">
+<title>lang:изменение на месте</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="1606.25,-76 1360.75,-76 1360.75,-36.5 1606.25,-36.5 1606.25,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1483.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">изменение на месте</text>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:изменение на месте -->
+<g id="edge52" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:изменение на месте</title>
+<path fill="none" stroke="#b42318" d="M1656.65,-115.59C1624.16,-104.65 1583.28,-90.87 1549.4,-79.46"/>
+<polygon fill="#b42318" stroke="#b42318" points="1550.41,-76.84 1541.93,-76.94 1548.62,-82.15 1550.41,-76.84"/>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:индекс x[k] -->
+<g id="edge53" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:индекс x[k]</title>
+<path fill="none" stroke="#b42318" d="M1773.07,-115.59C1807.25,-104.6 1850.31,-90.76 1885.9,-79.31"/>
+<polygon fill="#b42318" stroke="#b42318" points="1886.58,-82.03 1893.34,-76.92 1884.86,-76.7 1886.58,-82.03"/>
+</g>
+<!-- lang:накопление x += … -->
+<g id="node47" class="node">
+<title>lang:накопление x += …</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="1859.12,-76 1627.88,-76 1627.88,-36.5 1859.12,-36.5 1859.12,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1743.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">накопление x += …</text>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:накопление x += … -->
+<g id="edge54" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:накопление x += …</title>
+<path fill="none" stroke="#b42318" d="M1720.92,-115.59C1724.45,-106.46 1728.75,-95.37 1732.64,-85.31"/>
+<polygon fill="#b42318" stroke="#b42318" points="1735.24,-86.34 1735.52,-77.87 1730.02,-84.32 1735.24,-86.34"/>
+</g>
+<!-- lang:цикл while -->
+<g id="node49" class="node">
+<title>lang:цикл while</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="1338.25,-76 1200.75,-76 1200.75,-36.5 1338.25,-36.5 1338.25,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="1269.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">цикл while</text>
+</g>
+<!-- dotenv._unescape_double&#45;&gt;lang:цикл while -->
+<g id="edge55" class="edge">
+<title>dotenv._unescape_double&#45;&gt;lang:цикл while</title>
+<path fill="none" stroke="#b42318" d="M1580.41,-115.56C1511.31,-105.02 1425.64,-91.05 1349.5,-76 1348.82,-75.87 1348.13,-75.73 1347.44,-75.59"/>
+<polygon fill="#b42318" stroke="#b42318" points="1348.26,-72.9 1339.86,-74.02 1347.13,-78.39 1348.26,-72.9"/>
+</g>
+<!-- lang:включение […] -->
+<g id="node42" class="node">
+<title>lang:включение […]</title>
+<polygon fill="#f6ddd9" stroke="#b42318" points="3801.5,-76 3617.5,-76 3617.5,-36.5 3801.5,-36.5 3801.5,-76"/>
+<text xml:space="preserve" text-anchor="middle" x="3709.5" y="-47.3" font-family="PT Sans" font-size="26.00" fill="#161616">включение […]</text>
+</g>
+<!-- functional.index_by&#45;&gt;lang:включение […] -->
+<g id="edge64" class="edge">
+<title>functional.index_by&#45;&gt;lang:включение […]</title>
+<path fill="none" stroke="#b42318" d="M3729.12,-113.57C3726.08,-104.83 3722.51,-94.58 3719.25,-85.24"/>
+<polygon fill="#b42318" stroke="#b42318" points="3721.9,-84.35 3716.63,-77.71 3716.62,-86.19 3721.9,-84.35"/>
+</g>
+</g>
+</svg>
+</div><p class="legend">В толстой рамке собранные функции и index_by. Из них нет ни одной красной стрелки, только синие в инструменты. Циклы остались в index_by и в нижних помощниках.</p><p class="page"></p><aside>Граф после изменений. В толстой рамке собранные функции и index_by. Из них нет ни одной красной стрелки, только синие в инструменты. Циклы остались внизу: в index_by и в помощнике, который снимает экранирование в кавычках. Собранные функции поднялись на уровень, потому что под ними теперь лежат инструменты и маленькие именованные функции.</aside></section>
+<section class="slide " id="table"><h2><span class="num">3.2</span>  Функция, инструменты, что заменено</h2><table class="plain dense"><tr><th style="width:400px">Функция</th><th style="width:560px">Инструменты</th><th>Что заменено</th></tr>
+<tr><td class="mono">stale_revisions</td><td class="mono">index_by ×2, filter ×2, map, sorted</td><td>for, поиск в чужих таблицах, .append, .sort по индексам кортежа</td></tr>
+<tr><td class="mono">audit_feed</td><td class="mono">index_by, reversed, filter, islice, map</td><td>два включения и срез в трёх местах</td></tr>
+<tr><td class="mono">dotenv.parse</td><td class="mono">map ×4, filter ×2, dict</td><td>for с тремя continue, срез, запись по ключу</td></tr>
+<tr><td class="mono">owner_of</td><td class="mono">filter, min</td><td>генератор и next на отсортированном списке</td></tr>
+<tr><td class="mono">filter_where</td><td class="mono">filter, sorted</td><td>включение и .sort на месте</td></tr></table>
+<p class="note">Различных инструментов 8: filter, map, sorted, reversed, islice, dict, min, index_by. Только принимающих функцию — 5. Цепочки из 4, 4 и 7 шагов. Каждая функция и index_by — отдельный коммит; правило проверяет tests/test_assembled.py.</p><p class="page"></p><aside>Сводная таблица. Пять функций, восемь различных инструментов: filter, map, sorted, reversed, islice, dict, min и свой index_by. Если считать только инструменты, которые принимают функцию, их пять. Самые длинные цепочки: четыре шага в первых двух функциях и семь в разборе env. Правило собранной функции проверяет тест по синтаксическому дереву: в теле нет циклов, включений и квадратных скобок, а вызвано не меньше двух разных инструментов.</aside></section>
+<section class="slide " id="compare"><h2><span class="num">3.3</span>  Оценка по графу</h2><table class="plain dense"><tr><th style="width:900px">Показатель</th><th class="r" style="width:200px">До</th><th class="r" style="width:200px">После</th><th></th></tr>
+<tr><td>Стрелок из выбранных функций в циклы, индексы, срезы</td><td class="r">12</td><td class="r">0</td><td></td></tr>
+<tr><td>Функций с циклом, включением или генератором</td><td class="r">43</td><td class="r">36</td><td></td></tr>
+<tr><td>Вызовов map / filter</td><td class="r">0 / 0</td><td class="r">7 / 7</td><td></td></tr>
+<tr><td>Узлов на графе вокруг функций</td><td class="r">25</td><td class="r">34</td><td class="muted">хуже</td></tr>
+<tr><td>Длинных стрелок по слоям из графа</td><td class="r">258</td><td class="r">266</td><td class="muted">хуже</td></tr></table>
+<div class="three"><div class="box"><h3>Лучше</h3><p>Функции говорят на языке задачи: стрелки идут в инструменты одного уровня, а не в цикл и индекс.</p></div>
+<div class="box"><h3>Лучше</h3><p>Соединения таблиц ушли из репозиториев в вычисления domain и тестируются без базы.</p></div>
+<div class="box"><h3>Хуже</h3><p>Больше мелких функций, путь до языка длиннее на уровень, метрика длинных стрелок чуть выросла.</p></div></div><p class="page"></p><aside>Оценка по графу. Стрелок из выбранных функций в циклы и индексы было двенадцать, стало ноль. Функций с циклами стало тридцать шесть вместо сорока трёх, map и filter вызываются по семь раз. Лучше: функции говорят на языке задачи, а соединения таблиц ушли из репозиториев в вычисления, которые тестируются без базы. Хуже: функций больше, граф вокруг вырос, путь до языка стал длиннее на уровень, и метрика длинных стрелок по слоям из графа немного выросла.</aside></section>
+<section class="slide " id="summary"><h2><span class="num">3.4</span>  Выводы</h2><ul class="list"><li>Инструменты окупились там, где цикл был запросом: соединение, отбор, порядок, лимит. Цепочка читается как SQL.</li>
+<li>Свой index_by понадобился в двух задачах; groupBy и pluck из лекции здесь не подходят.</li>
+<li>Плата — больше мелких функций. Одношаговые включения и циклы-действия оставил: инструмент там ничего не даёт.</li>
+<li>В Python map и filter ленивые: шаг читается один раз, отладочный print(list(step)) его опустошает.</li></ul><p class="page"></p><aside>Выводы. Инструменты окупились там, где цикл был запросом: отбор, порядок, лимит, соединение. Свой index_by понадобился в двух задачах, а готовые groupBy и pluck не подошли. Плата это мелкие функции, поэтому одношаговые включения и циклы-действия я оставил. И особенность Python: map и filter ленивые, промежуточный шаг читается один раз. Спасибо за внимание.</aside></section></div><div id="notes"></div><script>
+const stage=document.getElementById('stage'),slides=[...document.querySelectorAll('.slide')],notes=document.getElementById('notes');let i=0;
+const fit=()=>{const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${s})`;stage.style.left=(innerWidth-1920*s)/2+'px';stage.style.top=(innerHeight-1080*s)/2+'px'};
+slides.forEach((s,k)=>{const p=s.querySelector('.page');if(p)p.textContent=k+1});
+const show=k=>{i=Math.max(0,Math.min(slides.length-1,k));slides.forEach((s,j)=>s.classList.toggle('active',j===i));notes.textContent=slides[i].querySelector('aside').textContent;history.replaceState(null,'','#'+(i+1))};
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))show(i+1);if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);if(e.key==='n'||e.key==='т')notes.classList.toggle('on')});
+addEventListener('click',e=>{if(e.clientY<innerHeight*.68||!notes.classList.contains('on'))show(e.clientX>innerWidth/2?i+1:i-1)});
+fit();show((parseInt(location.hash.slice(1))||1)-1);
+</script></body></html>
