@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Iterable
 
+from dotmage_lite.domain.access import is_active_owner
 from dotmage_lite.exceptions import InvitationInvalidError, LastOwnerError
 from dotmage_lite.models import Device, Invitation, User
 from dotmage_lite.tokens import sha256_hash
@@ -43,7 +44,7 @@ def redeeming_expiry(expires_at: datetime, now: datetime) -> datetime:
 
 
 def other_active_owner_exists(users: Iterable[User], user_id: str) -> bool:
-    return any(u.role == "owner" and u.status == "active" and u.id != user_id for u in users)
+    return any(is_active_owner(u) and u.id != user_id for u in users)
 
 
 def check_not_last_owner(target: User, users: Iterable[User], new_role: str | None = None) -> None:

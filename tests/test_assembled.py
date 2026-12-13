@@ -19,6 +19,8 @@ ASSEMBLED = (
     ("domain/rotation.py", "stale_revisions"),
     ("domain/views.py", "audit_feed"),
     ("dotenv.py", "parse"),
+    ("domain/access.py", "owner_of"),
+    ("domain/query.py", "filter_where"),
 )
 
 

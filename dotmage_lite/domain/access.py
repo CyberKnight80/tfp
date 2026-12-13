@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
+from operator import attrgetter
 from typing import Iterable, Sequence
 
 from dotmage_lite.domain.query import find_where
@@ -61,9 +62,14 @@ def actor_of(device: Device) -> Actor:
     return Actor(account_id=device.account_id, device_id=device.id, user_id=device.user_id)
 
 
+def is_active_owner(user: User) -> bool:
+    return user.role == "owner" and user.status == "active"
+
+
 def owner_of(users: Iterable[User]) -> User | None:
-    """The first active owner (users ordered by creation)."""
-    return next((u for u in users if u.role == "owner" and u.status == "active"), None)
+    """The earliest active owner."""
+    owners = filter(is_active_owner, users)
+    return min(owners, key=attrgetter("created_at"), default=None)
 
 
 def acting_user(user_id: str | None, users: Sequence[User]) -> User | None:

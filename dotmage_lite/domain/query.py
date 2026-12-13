@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+from operator import attrgetter
 from typing import Iterable, TypeVar
 
 T = TypeVar("T")
@@ -24,7 +26,5 @@ def find_where(items: Iterable[T], **criteria) -> T | None:
 
 
 def filter_where(items: Iterable[T], *, order_by: str | None = None, **criteria) -> list[T]:
-    selected = [item for item in items if matches(item, criteria)]
-    if order_by is not None:
-        selected.sort(key=lambda item: getattr(item, order_by))
-    return selected
+    selected = filter(partial(matches, criteria=criteria), items)
+    return sorted(selected, key=attrgetter(order_by)) if order_by is not None else list(selected)

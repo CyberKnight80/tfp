@@ -191,6 +191,9 @@ class TeamCalculationsTest(unittest.TestCase):
         self.assertIsNone(access.owner_of([user("bob")]))
         alice = user("alice", "owner")
         self.assertIs(access.owner_of([user("bob"), alice]), alice)
+        older = replace(user("carol", "owner"), created_at=NOW - timedelta(days=1))
+        self.assertIs(access.owner_of([alice, older]), older)
+        self.assertIs(access.owner_of([alice, replace(older, status="removed")]), alice)
 
 
 class RotationCalculationsTest(unittest.TestCase):
