@@ -49,7 +49,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "dotenv._without_export" [label="dotenv._without_export", fillcolor="#D8E6DA", color="#2B6338"];
 "functional.index_by" [label="functional.index_by", fillcolor="#D8E6DA", color="#2B6338", penwidth=5];
 }
-{ rank=same; "L0" [shape=plaintext, style="", fontsize=24, label="0 · язык и stdlib"];
+{ rank=same; "L0" [shape=plaintext, style="", fontsize=24, label="уровень 0: язык и stdlib"];
 "lang:включение […]" [label="включение […]", style="filled", fillcolor="#F6DDD9", color="#B42318"];
 "lang:генератор (…)" [label="генератор (…)", style="filled", fillcolor="#F6DDD9", color="#B42318"];
 "lang:запись x[k] = v" [label="запись x[k] = v", style="filled", fillcolor="#F6DDD9", color="#B42318"];
@@ -139,5 +139,5 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "services.rotation_service.RotationService.status" -> "tool:islice" [color="#2F5DA8"];
 "services.rotation_service.RotationService.status" -> "tool:list" [color="#2F5DA8"];
 "services.rotation_service.RotationService.status" -> "tool:map" [color="#2F5DA8"];
-label="красные: циклы, индексы, изменение на месте · синие: функциональные инструменты · толстая рамка: выбранные функции"; labelloc=b; fontsize=24;
+label="красные: циклы, индексы, изменение на месте; синие: функциональные инструменты; толстая рамка: выбранные функции"; labelloc=b; fontsize=24;
 }

@@ -31,8 +31,8 @@ LANG, TOOL = "lang:", "tool:"
 LANG_FILL, LANG_STROKE = "#F6DDD9", "#B42318"
 TOOL_FILL, TOOL_STROKE = "#DCE6F5", "#2F5DA8"
 LEGEND = (
-    "красные: циклы, индексы, изменение на месте · синие: функциональные инструменты"
-    " · толстая рамка: выбранные функции"
+    "красные: циклы, индексы, изменение на месте; синие: функциональные инструменты"
+    "; толстая рамка: выбранные функции"
 )
 
 
@@ -166,7 +166,7 @@ def _is_language(name: str) -> bool:
 
 
 def _level_name(level: int) -> str:
-    return "0 · язык и stdlib" if level == 0 else f"уровень {level}"
+    return "уровень 0: язык и stdlib" if level == 0 else f"уровень {level}"
 
 
 def _node(focus: Focus, config: Config, name: str) -> str:

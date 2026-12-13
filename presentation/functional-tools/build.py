@@ -196,7 +196,7 @@ def slides() -> list[dict]:
                 STALE_AFTER,
                 why(
                     ("index_by", "соединение по id вместо поиска в чужих таблицах"),
-                    ("filter · map · sorted", "WHERE, привязка к приложению, ORDER BY без .sort на месте; кортеж стал StaleRevision"),
+                    ("filter, map, sorted", "WHERE, привязка к приложению, ORDER BY без .sort на месте; кортеж стал StaleRevision"),
                 ),
             ),
         ),
@@ -210,7 +210,7 @@ def slides() -> list[dict]:
                 AUDIT_AFTER,
                 why(
                     ("reversed", "события и так лежат в порядке записи, сортировка не нужна"),
-                    ("filter · islice · map", "условие с именем; LIMIT, который перестаёт читать; событие в ответ"),
+                    ("filter, islice, map", "условие с именем; LIMIT, который перестаёт читать; событие в ответ"),
                 ),
             ),
         ),
@@ -220,14 +220,14 @@ def slides() -> list[dict]:
             "dotenv.parse",
             f"""<p class="task">Текст .env в словарь. Вызывают DotMage.push и DotMage.status.</p>
 <div class="pair"><div><p class="cap">до</p>{code(PARSE_BEFORE)}</div><div><p class="cap">после</p>{code(PARSE_AFTER, "new")}</div></div>
-{why(("filter", "каждый continue стал именованным предикатом"), ("map · dict", "каждое переписывание строки — шаг; dict: последнее присваивание побеждает"))}""",
+{why(("filter", "каждый continue стал именованным предикатом"), ("map, dict", "каждое переписывание строки — шаг; dict: последнее присваивание побеждает"))}""",
         ),
         slide(
             "owner",
             "2.5",
             "owner_of и что не заменял",
             f"""<div class="pair"><div><p class="cap">до</p>{code(OWNER_BEFORE)}</div><div><p class="cap">после</p>{code(OWNER_AFTER, "new")}</div></div>
-{why(("filter · min", "min с ключом — аналог maxKey; верно на любом порядке, а не только на отсортированном списке"))}
+{why(("filter, min", "min с ключом — аналог maxKey; верно на любом порядке, а не только на отсортированном списке"))}
 <ul class="list"><li>Тем же способом filter_where: filter и sorted вместо включения и .sort.</li>
 <li>Не заменял циклы-действия (каскадное удаление, отзыв устройств, печать): колбэк был бы действием, это просто forEach.</li>
 <li>Не заменял одношаговые включения и автомат _unescape_double: так читается лучше.</li></ul>""",

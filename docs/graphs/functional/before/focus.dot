@@ -38,7 +38,7 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "repositories.AuditRepository.user_names" [label="AuditRepository.user_names", fillcolor="#F3DCCB", color="#9C3D0E", penwidth=5];
 "repositories.RevisionRepository.list_stale" [label="RevisionRepository.list_stale", fillcolor="#F3DCCB", color="#9C3D0E", penwidth=5];
 }
-{ rank=same; "L0" [shape=plaintext, style="", fontsize=24, label="0 · язык и stdlib"];
+{ rank=same; "L0" [shape=plaintext, style="", fontsize=24, label="уровень 0: язык и stdlib"];
 "lang:включение […]" [label="включение […]", style="filled", fillcolor="#F6DDD9", color="#B42318"];
 "lang:генератор (…)" [label="генератор (…)", style="filled", fillcolor="#F6DDD9", color="#B42318"];
 "lang:запись x[k] = v" [label="запись x[k] = v", style="filled", fillcolor="#F6DDD9", color="#B42318"];
@@ -111,5 +111,5 @@ edge [arrowsize=0.8, fontname="PT Sans", fontsize=20];
 "services.rotation_service.RotationService.status" -> "lang:включение […]" [color="#B42318"];
 "services.rotation_service.RotationService.status" -> "lang:срез x[a:b]" [color="#B42318"];
 "services.rotation_service.RotationService.status" -> "repositories.RevisionRepository.list_stale" [color="#77776F"];
-label="красные: циклы, индексы, изменение на месте · синие: функциональные инструменты · толстая рамка: выбранные функции"; labelloc=b; fontsize=24;
+label="красные: циклы, индексы, изменение на месте; синие: функциональные инструменты; толстая рамка: выбранные функции"; labelloc=b; fontsize=24;
 }
