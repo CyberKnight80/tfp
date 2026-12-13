@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Iterable, Mapping, Sequence
 
+from dotmage_lite.domain.rotation import StaleRevision
 from dotmage_lite.domain.team import invitation_status
 from dotmage_lite.models import (
     App,
@@ -146,4 +147,14 @@ def event_to_dict(e: AuditLog, authors: Mapping[str, User]) -> dict:
         "env_name": e.env_name,
         "rev_number": e.rev_number,
         "at": iso(e.created_at),
+    }
+
+
+def stale_to_dict(stale: StaleRevision) -> dict:
+    return {
+        "app": stale.app.name,
+        "env": stale.env.name,
+        "rev_number": stale.revision.rev_number,
+        "key_gen": stale.revision.key_gen,
+        "blob": stale.revision.blob,
     }

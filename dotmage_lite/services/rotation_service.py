@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 from datetime import datetime
+from itertools import islice
 
 from dotmage_lite.audit import AuditAction
 from dotmage_lite.constructors import audit_event
 from dotmage_lite.domain.access import acting_user
 from dotmage_lite.domain.query import required
 from dotmage_lite.domain.rotation import (
+    StaleRevision,
     check_rotation_begin,
     check_rotation_blob,
     check_rotation_complete,
+    stale_revisions,
 )
 from dotmage_lite.domain.updates import (
     reencrypted,
@@ -19,6 +22,7 @@ from dotmage_lite.domain.updates import (
     rotation_started,
     with_key_gen,
 )
+from dotmage_lite.domain.views import stale_to_dict
 from dotmage_lite.exceptions import AccountNotFoundError
 from dotmage_lite.models import Account, Actor, User
 from dotmage_lite.repositories import (
@@ -54,8 +58,13 @@ class RotationService:
     def _account(self) -> Account:
         return required(self.accounts.get_account(), AccountNotFoundError())
 
+    def _stale(self, account_id: str, new_gen: int) -> list[StaleRevision]:
+        return stale_revisions(
+            self.revisions.filter(), self.envs.filter(), self.apps.filter(), account_id, new_gen
+        )
+
     def _stale_count(self, account_id: str, new_gen: int) -> int:
-        return len(self.revisions.list_stale(account_id, new_gen))
+        return len(self._stale(account_id, new_gen))
 
     def begin(self, actor: Actor, new_key_gen: int, *, now: datetime) -> dict:
         account = self._account()
@@ -83,17 +92,13 @@ class RotationService:
                 "current_key_gen": account.current_key_gen,
             }
         new_gen = account.rotation_new_gen
-        rows = self.revisions.list_stale(account.id, new_gen)
+        stale = self._stale(account.id, new_gen)
         return {
             "in_progress": True,
             "current_key_gen": account.current_key_gen,
             "new_key_gen": new_gen,
-            "stale_count": len(rows),
-            "stale": [
-                {"app": app_name, "env": env_name, "rev_number": rev.rev_number,
-                 "key_gen": rev.key_gen, "blob": rev.blob}
-                for rev, env_name, app_name in rows[:STALE_PAGE_LIMIT]
-            ],
+            "stale_count": len(stale),
+            "stale": list(map(stale_to_dict, islice(stale, STALE_PAGE_LIMIT))),
         }
 
     def put_blob(

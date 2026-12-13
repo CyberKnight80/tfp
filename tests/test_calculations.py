@@ -23,7 +23,16 @@ from dotmage_lite.exceptions import (
     RotationNotActiveError,
     TokenExpiredError,
 )
-from dotmage_lite.models import Account, AuditLog, Device, Invitation, User
+from dotmage_lite.models import (
+    Account,
+    App,
+    AuditLog,
+    Device,
+    Environment,
+    Invitation,
+    Revision,
+    User,
+)
 from dotmage_lite.tokens import sha256_hash
 
 NOW = datetime(2026, 10, 26, 12, 0, tzinfo=timezone.utc)
@@ -206,6 +215,42 @@ class RotationCalculationsTest(unittest.TestCase):
         with self.assertRaises(RotationIncompleteError):
             rotation.check_rotation_complete(running, 1)
         self.assertEqual(rotation.check_rotation_complete(running, 0), 2)
+
+
+class StaleRevisionsTest(unittest.TestCase):
+    def setUp(self) -> None:
+        def app(name: str, account_id: str = "acc") -> App:
+            return App(account_id=account_id, name=name, created_at=NOW, updated_at=NOW, id=name)
+
+        def env(app: App, name: str) -> Environment:
+            return Environment(app_id=app.id, name=name, created_at=NOW, updated_at=NOW)
+
+        self.apps = (app("web"), app("api"), app("alien", account_id="other"))
+        web, api, alien = self.apps
+        self.envs = (env(web, "prod"), env(api, "dev"), env(alien, "prod"))
+
+    def revision(self, env: Environment, number: int, key_gen: int) -> Revision:
+        return Revision(
+            environment_id=env.id, rev_number=number, blob="b", device_id="d",
+            created_at=NOW, key_gen=key_gen,
+        )
+
+    def test_old_revisions_of_the_account_by_app_env_and_number(self):
+        web_prod, api_dev, alien_prod = self.envs
+        revisions = (
+            self.revision(web_prod, 2, 1),
+            self.revision(web_prod, 1, 1),
+            self.revision(api_dev, 2, 2),
+            self.revision(api_dev, 1, 1),
+            self.revision(alien_prod, 1, 1),
+        )
+        stale = rotation.stale_revisions(revisions, self.envs, self.apps, "acc", 2)
+        found = [(s.app.name, s.env.name, s.revision.rev_number) for s in stale]
+        self.assertEqual(found, [("api", "dev", 1), ("web", "prod", 1), ("web", "prod", 2)])
+
+    def test_nothing_is_stale_once_every_blob_has_the_new_key(self):
+        revisions = (self.revision(self.envs[0], 1, 2),)
+        self.assertEqual(rotation.stale_revisions(revisions, self.envs, self.apps, "acc", 2), [])
 
 
 class AuditAndClientCalculationsTest(unittest.TestCase):

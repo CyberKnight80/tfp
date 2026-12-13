@@ -4,8 +4,8 @@ The eight SQLAlchemy repositories differed only in the table and in a handful
 of `get_by_x_and_y` / `list_by_x` queries. They are generalised into one
 `Repository[T]` over an in-memory table with criteria-based `find` / `filter`
 (both delegate to pure helpers in domain/query.py). Only the queries that are
-genuinely special stay specialised: cascade deletes, the stale-revision join
-and the single-account lookup.
+genuinely special stay specialised: cascade deletes and the single-account
+lookup.
 
 Entities are immutable, so `save()` is the only way to change one: it swaps
 the current value for a new one. Repositories are the single place where
@@ -82,19 +82,6 @@ class AppRepository(Repository[App]):
 class RevisionRepository(Repository[Revision]):
     def __init__(self, db: InMemoryDB) -> None:
         super().__init__(db.revisions)
-        self.db = db
-
-    def list_stale(self, account_id: str, new_gen: int) -> list[tuple[Revision, str, str]]:
-        """Revisions encrypted with a key generation older than *new_gen*,
-        joined with their environment and app names."""
-        rows = []
-        for rev in self.table.values():
-            env = self.db.environments[rev.environment_id]
-            app = self.db.apps[env.app_id]
-            if app.account_id == account_id and rev.key_gen < new_gen:
-                rows.append((rev, env.name, app.name))
-        rows.sort(key=lambda row: (row[2], row[1], row[0].rev_number))
-        return rows
 
 
 class AuditRepository(Repository[AuditLog]):
