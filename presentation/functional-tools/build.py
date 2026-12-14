@@ -222,7 +222,6 @@ def cover() -> dict:
     notes = NOTES["cover"]
     markup = f"""<section class="slide cover" id="cover"><h1>{TITLE}</h1>
 <p class="sub">Технологии функционального программирования в современных ИС. Семинар 3</p>
-<p class="meta">Проект dotmage-lite. Репозиторий yepIwt/tfp_seminar, ветка functional-tools</p>
 <aside>{html.escape(notes)}</aside></section>"""
     return {"id": "cover", "title": TITLE, "html": markup, "notes": notes}
 
